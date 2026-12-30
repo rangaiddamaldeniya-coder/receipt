@@ -166,8 +166,8 @@ const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4500)};
 
 // ===== The receipt itself, drawn at A5 landscape (as wide as an A4 sheet, so one receipt prints on half of it) =====
-const W=1754,H=1240,cache={},INK='#161615',MUT='#6a6a65',GOLD='#f1c22a',DZ=['Classic','Letterhead','Side','Voucher'];
-const dzOf=r=>[1,2,3,4].includes(r.dz)?r.dz:[1,2,3,4].includes(co.dz)?co.dz:1;
+const W=1754,H=1240,cache={},INK='#161615',MUT='#6a6a65',GOLD='#f1c22a',DZ=['Classic','Letterhead','Side','Voucher','Diagonal','Architect','Executive','Wave'];
+const dzOk=n=>Number.isInteger(n)&&n>0&&n<=DZ.length,dzOf=r=>dzOk(r.dz)?r.dz:dzOk(co.dz)?co.dz:1;
 const pic=src=>!src?null:cache[src]??=new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 let slowFont=false; // no internet for the fonts: wait for them once, not for every drawing
 async function draw(r){
@@ -215,6 +215,53 @@ async function draw(r){
     y+=44;const rows=[['Payment for',r.purp||'–',33,600,2],['Payment method',how,33,600,1],['Invoice No.',r.proj||'–',33,600,1]];if(due)rows.push(['Balance to be paid',due,36,700,1]);
     for(const[k,v,z,w,n]of rows){line(X,y,E,y,2,GR);y+=54;T(k,X,y,28,400,'left',MUT);const[q,f]=wrap(v,z,w,E-X-310,n);lines(q,X+310,y,f,f+8,w);y+=(q.length-1)*(f+8)+28}line(X,y,E,y,2,GR);
     stamp(X,770);seal(1090,858,200);sign(E-220,894);thanks(X,1050,E-X);
+  }else if(dz===5||dz===8){ // angled panels (5) or curves (8), same clear body
+    if(dz===5){const P=(c,...p)=>{x.fillStyle=c;x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill()};
+      P('#000',[0,0],[820,0],[690,252],[0,252]);P(GOLD,[836,0],[862,0],[732,252],[706,252]);if(lg){const k=196/lg.height;x.drawImage(lg,L-8,28,lg.width*k,196)}
+      T(title,E,104,58,700,'right');T([r.no,dmy(r.date)].filter(Boolean).join('    '),E,164,33,500,'right',MUT);
+      P('#000',[1106,300],[W,300],[W,462],[1022,462]);P(GOLD,[1080,300],[1094,300],[1010,462],[996,462]);
+      T('Amount received',E,346,26,400,'right',W1);T(am,E,424,fit(am,68,700,530),700,'right','#fff');
+      P('#000',[0,1126],[W,1126],[W,H],[0,H]);P(GOLD,[0,1112],[560,1112],[553,1126],[0,1126]);
+    }else{const wave=(c,y0,c1,c2,y1,top)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,top?0:H);x.lineTo(0,y0);x.bezierCurveTo(560,c1,1040,c2,W,y1);x.lineTo(W,top?0:H);x.closePath();x.fill()};
+      wave(GOLD,274,344,60,146,1);wave('#000',260,330,46,130,1);if(lg){const k=188/lg.height;x.drawImage(lg,L-8,26,lg.width*k,188)}
+      T(title,E,84,50,700,'right','#fff');T([r.no,dmy(r.date)].filter(Boolean).join('    '),E,214,34,600,'right');
+      box(1070,276,600,186,'#000',28);T('Amount received',1370,334,26,400,'center',W1);T(am,1370,416,fit(am,70,700,530),700,'center',GOLD);
+      wave(GOLD,1120,1180,1070,1112,0);wave('#000',1132,1192,1082,1124,0)}
+    {const[q,z]=wrap(wd,26,500,dz===5?640:560,3);dz===5?lines(q,E,508,z,z+9,500,'right'):lines(q,1370,508,z,z+9,500,'center')}
+    y=334;T('Received from',L,y,27,400,'left',MUT);const[nl,nz]=wrap(r.name||' ',46,700,880,2);y+=56;lines(nl,L,y,nz,nz+8,700);y+=(nl.length-1)*(nz+8);if(r.town){y+=44;T(r.town,L,y,fit(r.town,30,400,880))}
+    y+=30;const rows=[['Payment for',r.purp||'–',31,600,2],['Payment method',how,31,600,1],['Invoice No.',r.proj||'–',31,600,1]];if(due)rows.push(['Balance to be paid',due,34,700,1]);
+    for(const[k,v,z,w,n]of rows){line(L,y,970,y,2,GR);y+=46;T(k,L,y,27,400,'left',MUT);const[q,f]=wrap(v,z,w,600,n);lines(q,L+286,y,f,f+8,w);y+=(q.length-1)*(f+8)+20}
+    stamp(780,808);seal(1090,858,190);sign(E-220,874);thanks(L,1004,E-L);
+    T(co.name,W/2,dz===5?1172:1180,fit(co.name,30,700,E-L),700,'center','#fff');T(foot2,W/2,dz===5?1211:1217,fit(foot2,dz===5?25:24,400,E-L),400,'center',W1);
+  }else if(dz===6){ // an architect's drawing sheet: grid, elevation, dimension line, title block
+    x.save();x.beginPath();x.rect(40,40,W-80,970);x.clip();for(let a=40;a<W;a+=42)line(a,40,a,1010,1,'#eff0ec');for(let b=40;b<1010;b+=42)line(40,b,W,b,1,'#eff0ec');x.restore();
+    { // house elevation in thin lines
+      const c='#b4b5ad',g=326,l=(...p)=>{x.lineWidth=2.5;x.strokeStyle=c;x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()},q=(X,Y,w,h)=>{x.lineWidth=2.5;x.strokeStyle=c;x.strokeRect(X,Y,w,h)};
+      l([1040,g],[1680,g]);q(1120,216,300,g-216);q(1100,204,340,12);q(1230,108,320,96);q(1212,94,356,14);l([1550,204],[1550,g]);l([1440,210],[1568,210]);l([1568,204],[1568,216],[1440,216]);
+      q(1146,240,96,60);l([1194,240],[1194,300]);q(1290,240,52,g-240);q(1362,240,40,40);q(1256,128,110,54);l([1311,128],[1311,182]);q(1400,124,120,80);for(let i=1;i<6;i++)l([1400+i*20,166],[1400+i*20,204]);l([1400,166],[1520,166]);for(let i=0;i<4;i++)l([1450,240+i*21],[1536,240+i*21]);
+      l([1624,g],[1624,270]);x.beginPath();x.arc(1624,236,36,0,7);x.stroke();x.beginPath();x.arc(1070,296,24,0,7);x.stroke()}
+    T(title,L,140,60,700);line(L,166,L+120,166,5,GOLD);
+    y=222;T('Received from',L,y,27,400,'left',MUT);const[nl,nz]=wrap(r.name||' ',46,700,880,2);y+=56;lines(nl,L,y,nz,nz+8,700);y+=(nl.length-1)*(nz+8);if(r.town){y+=44;T(r.town,L,y,fit(r.town,30,400,880))}
+    y+=34;const rows=[['Payment for',r.purp||'–',32,600,2],['Payment method',how,32,600,1]];if(due)rows.push(['Balance to be paid',due,35,700,1]);
+    for(const[k,v,z,w,n]of rows){line(L,y,970,y,2,'#cfcfca');y+=50;T(k,L,y,27,400,'left',MUT);const[q,f]=wrap(v,z,w,600,n);lines(q,L+286,y,f,f+8,w);y+=(q.length-1)*(f+8)+24}line(L,y,970,y,2,'#cfcfca');
+    box(1070,372,600,130,'#fff');T(am,1370,462,fit(am,80,700,590),700,'center');
+    line(1070,506,1670,506,2.5,INK);for(const a of[1070,1670]){line(a,488,a,524,2.5,INK);line(a-13,519,a+13,493,4,GOLD)}
+    {const[q,z]=wrap(wd,26,500,590,3);lines(q,1370,560,z,z+9,500,'center')}
+    stamp(L,680);seal(1090,768,190);sign(E-220,786);thanks(L,902,E-L);
+    x.lineWidth=4;x.strokeStyle=INK;x.strokeRect(40,40,W-80,H-80);box(40,1008,W-80,192,'#fff');box(40,1008,540,192,'#000');if(lg){const k=Math.min(480/lg.width,162/lg.height);x.drawImage(lg,310-lg.width*k/2,1104-lg.height*k/2,lg.width*k,lg.height*k)}
+    line(40,1008,W-40,1008,4,INK);line(1150,1008,1150,1200,2.5,INK);line(1432,1008,1432,1200,2.5,INK);line(1150,1104,W-40,1104,2.5,INK);x.strokeRect(40,40,W-80,H-80);
+    T(co.name,608,1048,fit(co.name,27,700,520),700);{const[a,z]=wrap(co.addr,24,400,440,2),o=(a.length-2)*30;lines(a,608,1082,z,30,400,'left','#55554f');T([co.tel,co.mail].filter(Boolean).join('    '),608,1144+o,24,400,'left','#55554f');T(['www.selesma.lk',co.reg&&'Reg. No. '+co.reg].filter(Boolean).join('    '),608,1175+o,24,400,'left','#55554f')}
+    [['Receipt No.',r.no||''],['Date',dmy(r.date)],['Invoice No.',r.proj||'–'],['Payment',r.meth]].forEach(([k,v],i)=>{const X=i%2?1450:1168,Y=1008+(i>1?96:0),mw=i%2?250:250;T(k,X,Y+34,23,400,'left',MUT);T(v,X,Y+74,fit(v,33,700,mw),700)});
+  }else if(dz===7){ // centred, fine line pattern behind the amount like a certificate
+    box(0,0,W,194,'#000');box(0,194,W,5,GOLD);if(lg){const k=166/lg.height;x.drawImage(lg,W/2-lg.width*k/2,14,lg.width*k,166)}
+    T(title,W/2,268,50,700,'center');T('No.',L,238,25,400,'left',MUT);T(r.no||'',L,276,34,700);T('Date',E,238,25,400,'right',MUT);T(dmy(r.date),E,276,34,700,'right');
+    box(L,304,E-L,212,'#fdfaf0',10);x.save();x.beginPath();x.rect(L,304,E-L,212);x.clip();x.lineWidth=1.3;for(let n=0;n<18;n++){x.strokeStyle='rgba(214,166,32,'+(n%2?.34:.24)+')';x.beginPath();for(let a=L;a<=E;a+=5){const t=(a-L)/(E-L)*Math.PI*2,Y=410+Math.sin(t*3+n*.35)*(82-n*2.4)*Math.cos(t*.5+n*.12);a===L?x.moveTo(a,Y):x.lineTo(a,Y)}x.stroke()}x.restore();
+    x.lineWidth=2;x.strokeStyle='#dcc47c';x.strokeRect(L,304,E-L,212);{const[q,z]=wrap(wd,28,600,1200,2);x.font='700 96px '+FF;const w=Math.min(1200,Math.max(x.measureText(am).width,...q.map(t=>{x.font='600 '+z+'px '+FF;return x.measureText(t).width}))+90);box(W/2-w/2,318,w,184,'rgba(253,250,240,.88)',12);T(am,W/2,q.length>1?404:416,fit(am,92,700,1200),700,'center');lines(q,W/2,q.length>1?450:472,z,z+7,600,'center')}
+    const cw=760,c2=E-cw+40;y=562;T('Received from',L,y,26,400,'left',MUT);T('Payment for',c2,y,26,400,'left',MUT);{const[a,z]=wrap(r.name||' ',40,700,cw-60,2);lines(a,L,y+48,z,z+6,700);if(r.town)T(r.town,L,y+48+(a.length-1)*(z+6)+40,fit(r.town,29,400,cw-60));const[b,f]=wrap(r.purp||'–',36,600,cw-40,3);lines(b,c2,y+48,f,f+8,600)}
+    y=716;line(L,y,E,y,2,GR);const f3=[['Payment method',how],['Invoice No.',r.proj||'–'],['Balance to be paid',due||'–']];f3.forEach(([k,v],i)=>{const X=L+i*540;if(i)line(X-28,y+18,X-28,y+92,2,GR);T(k,X,y+40,26,400,'left',MUT);T(v,X,y+84,fit(v,34,700,480),700)});line(L,y+108,E,y+108,2,GR);
+    stamp(L,840);seal(1090,940,184);sign(E-220,966);
+    {const X=r.stamp?256:L,w=960-X,[a,z]=wrap(co.foot||'',29,600,w,2);let Y=880;if(co.foot){lines(a,X,Y,z,z+8,600);Y+=a.length*(z+8)+4}if(nt){const[q,f]=wrap(nt,24,400,w,5);lines(q,X,Y,f,f+8,400,'left','#55554f')}}
+    line(L,1098,E,1098,3,GOLD);T(co.name,W/2,1146,fit(co.name,30,700,E-L),700,'center');T(foot2,W/2,1186,fit(foot2,25,400,E-L),400,'center','#55554f');box(0,1220,W,20,'#000');
   }else{ // voucher: framed, written out on lines like a receipt book
     x.lineWidth=4;x.strokeStyle=INK;x.strokeRect(36,36,W-72,H-72);x.lineWidth=2;x.strokeStyle=GOLD;x.strokeRect(48,48,W-96,H-96);
     const bx=W/2-290;box(bx,34,580,192,'#000');if(lg){const k=Math.min(510/lg.width,160/lg.height);x.drawImage(lg,W/2-lg.width*k/2,130-lg.height*k/2,lg.width*k,lg.height*k)}
@@ -319,7 +366,7 @@ $('inst').onclick=async()=>{if(!inst)return;inst.prompt();await inst.userChoice.
 // ===== Design choice =====
 const tiny=c=>{const o=document.createElement('canvas');o.width=526;o.height=372;const q=o.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,0,0,526,372);return o.toDataURL('image/jpeg',.85)};
 let ds=0;async function designs(el,r,on){const me=++ds;if(!el.children.length)el.innerHTML=DZ.map((n,i)=>`<button type="button" data-d="${i+1}"><img alt="" width="526" height="372">${n}</button>`).join('');
-  for(const b of el.children)b.setAttribute('aria-pressed',+b.dataset.d===on);for(const b of el.children){const u=tiny(await draw({...r,dz:+b.dataset.d}));if(me!==ds)return;b.firstChild.src=u}}
+  for(const b of el.children)b.setAttribute('aria-pressed',+b.dataset.d===on);const sig=JSON.stringify([{...r,dz:0,edited:0},co,sealNow().length]);if(el.dataset.sig===sig)return;el.dataset.sig='';for(const b of el.children){const u=tiny(await draw({...r,dz:+b.dataset.d}));if(me!==ds)return;b.firstChild.src=u}el.dataset.sig=sig}
 const SAMPLE=()=>live1()[0]||{no:noStr(startNo()),name:'Mr. / Mrs. Customer',town:'Hokandara',purp:PURP[0],meth:'Cash',date:today(),proj:'',bal:null,amt:10000000,sig:true};
 const withSeal=r=>({...r,refund:co.refund||'',seal:!!(sealNow()&&sharedSeal().rec)});
 $('dzset').onclick=async e=>{const b=e.target.closest('[data-d]');if(b&&await saveCo({dz:+b.dataset.d})){designs($('dzset'),withSeal(SAMPLE()),co.dz);toast('අලුත් receipts වලට මේ design එක එනවා')}};
@@ -393,7 +440,7 @@ $('bk').onclick=()=>{if(!ready)return;const f=new File([JSON.stringify({app:'sel
 $('rs').onclick=()=>$('rsf').click();
 $('rsf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready||busy)return;busy=true;let n=0,clash=0;try{const d=JSON.parse(await f.text());if(d.app!=='selesma-receipts'||!Array.isArray(d.receipts))throw 0;
   for(const r of d.receipts){if(!r||typeof r.no!=='string'||!/^[A-Za-z0-9-]+$/.test(r.no)||typeof r.name!=='string'||!(r.amt>0)||!/^\d{4}-\d\d-\d\d$/.test(r.date))continue;const o=R.get(r.no);if(o){if(o.at!==r.at)clash++;continue}await db.doc('receipts/'+r.no).set({...r,cid:r.cid||r.no+'-'+r.at});n++}
-  const g=await db.doc('settings/company').get(),have=g.exists?g.data():{},o={};for(const k of[...SK,'sign'])if(typeof d.settings?.[k]==='string'&&!have[k])o[k]=d.settings[k];if(!have.purp&&Array.isArray(d.settings?.purp))o.purp=d.settings.purp.filter(p=>typeof p==='string'&&p.trim());if(!have.dz&&[1,2,3,4].includes(d.settings?.dz))o.dz=d.settings.dz;
+  const g=await db.doc('settings/company').get(),have=g.exists?g.data():{},o={};for(const k of[...SK,'sign'])if(typeof d.settings?.[k]==='string'&&!have[k])o[k]=d.settings[k];if(!have.purp&&Array.isArray(d.settings?.purp))o.purp=d.settings.purp.filter(p=>typeof p==='string'&&p.trim());if(!have.dz&&dzOk(d.settings?.dz))o.dz=d.settings.dz;
   await db.doc('settings/company').set({...have,...o});if(d.customers&&typeof d.customers==='object')custAdd(Object.values(d.customers).filter(c=>c&&!c.gone));co={...DEF,...have,...o};chips();if(!sealNow()&&typeof d.seal?.data==='string'&&d.seal.data.startsWith('data:image/')){saveSeal({...d.seal,gone:false});$('seal').checked=!!sharedSeal().rec}
   fillSet();toast('Receipts '+n+'ක් එකතු වුණා.'+(clash?' එකම අංකය තියෙන වෙනස් receipts '+clash+'ක් ගත්තේ නැහැ.':''))}catch(x){toast(n?'Receipts '+n+'ක් විතරයි එකතු වුණේ. ආයෙත් උත්සාහ කරන්න.':'ඒ file එක හරි backup එකක් නෙවෙයි.')}busy=false};
 
