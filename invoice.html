@@ -1337,7 +1337,8 @@ return{on:()=>!!rd(),finger:()=>!!(rd()||{}).c,token:()=>(rd()||{}).t||'',
                 </select>
               </div>
             </div>
-            <div>
+            <p class="text-[11px] text-slate-600 leading-relaxed">The message text is now set in Receipts &gt; සැකසුම් &gt; WhatsApp messages.</p>
+            <div class="hidden">
               <div class="flex items-center justify-between mb-0.5">
                 <label class="text-[10px] font-semibold text-slate-600">Message Template</label>
                 <button type="button" onclick="resetWhatsAppTemplate()" class="text-[10px] font-bold text-sky-600 hover:underline">Reset</button>
@@ -2044,6 +2045,20 @@ function inkCut(i,crop){const[c,x]=inkCanvas(i,1100),w=c.width,h=c.height;
 const inkSeen=new Map();
 function inkGet(src){if(!/^data:image\/(png|jpe?g|webp)/.test(src||''))return Promise.resolve(src);let e=inkSeen.get(src);if(!e){e={v:src};e.p=new Promise(r=>{const i=new Image();i.onerror=()=>r(src);i.onload=()=>{try{if(inkNeed(i))e.v=inkCut(i,false)||src}catch(x){}r(e.v)};i.src=src});inkSeen.set(src,e)}return e.p}
 function inkSrc(src,again){if(!src)return src;const had=inkSeen.has(src),p=inkGet(src);if(!had)p.then(v=>{if(v!==src)again()});return inkSeen.has(src)?inkSeen.get(src).v:src}
+/* ===== WhatsApp messages sent together with the PDF (kept on this phone, edited in Receipts > Settings) ===== */
+const MSG_KEY='selesma-wa-v1',MSG_END='\n\nSELESMA DESIGN STUDIO (PVT) LTD\n070 370 0351',MSG_DEF={
+en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.'+MSG_END,
+quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.'+MSG_END,
+inv:'Dear {name},\n\nYour {type} is attached.\n\nOnce you have made the payment, please send us the slip on this number. Thank you.'+MSG_END},
+si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.'+MSG_END,
+quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.'+MSG_END,
+inv:'ආයුබෝවන් {name},\n\nඔබගේ {type} මේ සමඟ එවා ඇත.\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.'+MSG_END}};
+function msgSet(){let s=null;try{s=JSON.parse(localStorage.getItem(MSG_KEY)||'null')}catch(e){}s=s&&typeof s==='object'?s:{};return{lang:s.lang==='si'?'si':'en',off:s.off||{},txt:{en:{...s.txt?.en},si:{...s.txt?.si}}}}
+function msgSave(s){try{localStorage.setItem(MSG_KEY,JSON.stringify(s));return true}catch(e){return false}}
+function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:MSG_DEF[s.lang][k]}
+/* '' when that message is switched off */
+function msgFor(k,name,final){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim(),v=s.lang==='si'?{type:final?'අවසාන ගෙවීමේ invoice එක':'කොටස් ගෙවීමේ invoice එක'}:{type:final?'final payment invoice':'part payment invoice'};
+  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).replace(/\{type\}/g,v.type).trim()}
 /* ===== One round seal for Receipts, Quotations and Invoices (kept on this phone) ===== */
 const SEAL_KEY='selesma-seal-v1';
 function sharedSeal(){try{return JSON.parse(localStorage.getItem(SEAL_KEY)||'null')}catch(e){return null}}
@@ -5752,28 +5767,8 @@ function doPost(e) {
 
     function buildWhatsAppMessage(link) {
       const inv = appState.currentInvoice;
-      const b = appState.brand;
-      const totals = calculateTotalsForInvoice(inv);
-      const vals = {
-        client: inv.clientName || 'Sir / Madam',
-        type: inv.mode === 'part' ? 'Part Payment Invoice' : 'Final Payment Invoice',
-        invoiceNo: inv.invoiceNo || '',
-        projectNo: inv.projectNo || '',
-        date: formatDisplayDate(inv.date),
-        currency: inv.currency || 'LKR',
-        amount: formatMoney(totals.balanceDue),
-        dueDate: dueDateLabel(inv),
-        link: link ? `📄 Invoice PDF: ${link}` : '',
-        company: b.signatoryCompany || 'Selesma Design Studio (Pvt) Ltd',
-        hotline: b.hotline ? `Hotline: ${b.hotline}` : ''
-      };
-      let tpl = b.waTemplate || DEFAULT_WA_TEMPLATE;
-      // drop lines whose only content is an empty placeholder (e.g. {link} when no link)
-      tpl = tpl.split('\n').filter(line => {
-        const m = line.trim().match(/^\{(\w+)\}$/);
-        return !(m && !vals[m[1]]);
-      }).join('\n');
-      return tpl.replace(/\{(\w+)\}/g, (all, k) => (k in vals ? vals[k] : all)).replace(/\n{3,}/g, '\n\n').trim();
+      const m = msgFor('inv', inv.clientName, inv.mode !== 'part');
+      return [m, link ? `Invoice PDF: ${link}` : ''].filter(Boolean).join('\n\n');
     }
 
     function refreshWhatsAppMessage(force = false) {
@@ -5928,7 +5923,7 @@ function doPost(e) {
           .catch(() => showToast(`${no} did not reach Google Drive. Press Save to try again.`, 'error'));
       }
       try {
-        await navigator.share({ files: [file], text: msg, title: waState.filename });
+        await navigator.share({ files: [file], ...(msg.trim() ? { text: msg } : {}), title: waState.filename });
         markInvoiceSent();
         closeModal('whatsapp-modal');
         showToast('Shared! Invoice marked as "Sent".');

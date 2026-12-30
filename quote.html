@@ -1654,6 +1654,20 @@ function inkCut(i,crop){const[c,x]=inkCanvas(i,1100),w=c.width,h=c.height;
 const inkSeen=new Map();
 function inkGet(src){if(!/^data:image\/(png|jpe?g|webp)/.test(src||''))return Promise.resolve(src);let e=inkSeen.get(src);if(!e){e={v:src};e.p=new Promise(r=>{const i=new Image();i.onerror=()=>r(src);i.onload=()=>{try{if(inkNeed(i))e.v=inkCut(i,false)||src}catch(x){}r(e.v)};i.src=src});inkSeen.set(src,e)}return e.p}
 function inkSrc(src,again){if(!src)return src;const had=inkSeen.has(src),p=inkGet(src);if(!had)p.then(v=>{if(v!==src)again()});return inkSeen.has(src)?inkSeen.get(src).v:src}
+/* ===== WhatsApp messages sent together with the PDF (kept on this phone, edited in Receipts > Settings) ===== */
+const MSG_KEY='selesma-wa-v1',MSG_END='\n\nSELESMA DESIGN STUDIO (PVT) LTD\n070 370 0351',MSG_DEF={
+en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.'+MSG_END,
+quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.'+MSG_END,
+inv:'Dear {name},\n\nYour {type} is attached.\n\nOnce you have made the payment, please send us the slip on this number. Thank you.'+MSG_END},
+si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.'+MSG_END,
+quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.'+MSG_END,
+inv:'ආයුබෝවන් {name},\n\nඔබගේ {type} මේ සමඟ එවා ඇත.\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.'+MSG_END}};
+function msgSet(){let s=null;try{s=JSON.parse(localStorage.getItem(MSG_KEY)||'null')}catch(e){}s=s&&typeof s==='object'?s:{};return{lang:s.lang==='si'?'si':'en',off:s.off||{},txt:{en:{...s.txt?.en},si:{...s.txt?.si}}}}
+function msgSave(s){try{localStorage.setItem(MSG_KEY,JSON.stringify(s));return true}catch(e){return false}}
+function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:MSG_DEF[s.lang][k]}
+/* '' when that message is switched off */
+function msgFor(k,name,final){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim(),v=s.lang==='si'?{type:final?'අවසාන ගෙවීමේ invoice එක':'කොටස් ගෙවීමේ invoice එක'}:{type:final?'final payment invoice':'part payment invoice'};
+  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).replace(/\{type\}/g,v.type).trim()}
 /* ===== One round seal for Receipts, Quotations and Invoices (kept on this phone) ===== */
 const SEAL_KEY='selesma-seal-v1';
 function sharedSeal(){try{return JSON.parse(localStorage.getItem(SEAL_KEY)||'null')}catch(e){return null}}
@@ -3401,7 +3415,7 @@ function buildWaMessage(withNote) {
   L.push('', [appState.hotline, appState.website].filter(Boolean).join(' | '));
   return L.join('\n').trim();
 }
-function pdfMessage() { return 'ඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.\n\n' + appState.companyName + '\n' + appState.hotline; }
+function pdfMessage() { const m = msgFor('quo', appState.clientName); return m && appState.waIncludeItems ? buildWaMessage(false) : m; }
 function waUrl(text) {
   const p = waPhoneNumber();
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
@@ -3415,12 +3429,12 @@ function closeWaModal() { $('wa-modal').classList.remove('on'); waPending = null
 $('wa-send-btn') && ($('wa-send-btn').onclick = async () => {
   if (!waPending) return;
   const { file, text } = waPending;
-  try { await navigator.share({ files: [file], text, title: file.name }); closeWaModal(); showToast('Shared ✓ — choose the client chat in WhatsApp.'); }
+  try { await navigator.share({ files: [file], ...(text ? { text } : {}), title: file.name }); closeWaModal(); showToast('Shared ✓ — choose the client chat in WhatsApp.'); }
   catch (e) {
     closeWaModal();
     if (e && e.name === 'AbortError') return;
     downloadBlob(file, file.name);
-    window.open(waUrl(buildWaMessage(true)), '_blank');
+    window.open(waUrl(text), '_blank');
     showToast('PDF downloaded — attach it in WhatsApp (📎 → Document).');
   }
 });
@@ -3438,8 +3452,8 @@ async function shareWhatsApp() {
     const file = new File([blob], name, { type: 'application/pdf' });
     syncPdfToGoogleDrive({ skipAutosave: true, quiet: true, blob }); // Share also saves the PDF to Google Drive
     if (native) {
-      const text = appState.waIncludeItems ? buildWaMessage(false) : pdfMessage();
-      try { await navigator.share({ files: [file], text, title: name }); showToast('Shared ✓ — choose the client chat in WhatsApp.'); }
+      const text = pdfMessage();
+      try { await navigator.share({ files: [file], ...(text ? { text } : {}), title: name }); showToast('Shared ✓ — choose the client chat in WhatsApp.'); }
       catch (e) {
         if (e && e.name === 'AbortError') return;
         waPending = { file, text };            // phone needs one more tap
@@ -3449,7 +3463,7 @@ async function shareWhatsApp() {
       return;
     }
     downloadBlob(blob, name);
-    const url = waUrl(buildWaMessage(true));
+    const url = waUrl(pdfMessage());
     if (win && !win.closed) win.location.href = url; else window.open(url, '_blank');
     showToast('PDF downloaded ✓ — in WhatsApp click 📎 → Document and attach it.');
   } catch (e) {

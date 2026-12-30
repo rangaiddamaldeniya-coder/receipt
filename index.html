@@ -130,7 +130,6 @@ main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 
 <section id="p-view" hidden><h2 id="vtitle"></h2>
 <div style="max-width:760px"><img class="paper" id="done" alt="Receipt එක">
-<div class="dz" id="dzview" role="group" aria-label="Design"></div>
 <div class="acts"><button class="y w" id="pdf" style="min-height:56px;font-size:18px">PDF එක Share කරන්න</button><button id="jpg">Image ලෙස share</button><a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp chat එක</a><button id="dup" class="w">Duplicate කරලා අලුත් එකක්</button><button id="edit">වෙනස් කරන්න</button><button id="another">හිස් අලුත් එකක්</button><button id="void" class="bad"></button><button id="del" class="bad">Delete කරන්න</button></div>
 <p class="m" id="vnote" role="status" style="margin-top:12px"></p></div></section>
 
@@ -149,8 +148,11 @@ main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 <div id="acone" hidden><button type="button" id="acback">← ගිණුම්</button><h2 id="acname" style="margin-top:16px"></h2><p class="m" id="actel"></p><div id="acsum" style="margin-top:12px"></div><div class="acts"><button type="button" class="y w" id="acpdf">ගිණුම PDF එකක් ලෙස Share කරන්න</button><button type="button" class="w" id="acnew">මේ customer ට අලුත් receipt එකක්</button></div><h2 style="margin-top:24px">විස්තර</h2><div id="actx"></div></div></section>
 
 <section id="p-set" hidden><button type="button" id="inst" class="y" style="width:100%;max-width:620px;margin-bottom:22px" hidden>App එක home screen එකට දාන්න</button><h2>Receipt එකේ design එක</h2>
-<p class="m">මෙතන තෝරන එක අලුත් receipts වලට එනවා. හදපු receipt එකක් ඇරලා ඒකට විතරක් වෙන එකක් දාන්නත් පුළුවන්.</p>
+<p class="m">මෙතන තෝරන design එකෙන් තමයි අලුත් receipts ඔක්කොම හැදෙන්නේ. කලින් හදපු ඒවා වෙනස් වෙන්නේ නැහැ.</p>
 <div class="dz" id="dzset"></div>
+<h2 id="wmh" style="margin-top:30px">WhatsApp messages</h2>
+<div style="max-width:620px"><p class="m">PDF එක share කරනකොට මේ message එකත් එක්කම යනවා. {name} තියෙන තැනට customer ගේ නම ඉබේම එනවා. වෙනස් කරපු ගමන් save වෙනවා.</p>
+<label style="margin-top:12px">Messages වල භාෂාව<select id="wml"><option value="en">English</option><option value="si">සිංහල</option></select></label><div id="wms"></div></div>
 <h2 id="reas" style="margin-top:30px">මොකක් සඳහාද: හේතු ලැයිස්තුව</h2>
 <div style="max-width:620px"><div id="rl"></div><form id="rnew" class="rr" style="grid-template-columns:minmax(0,1fr) auto"><input id="rn2" placeholder="අලුත් හේතුවක්" aria-label="අලුත් හේතුවක්" autocomplete="off"><button class="y">Add කරන්න</button></form></div>
 <h2 style="margin-top:30px">Customers ලා (<span id="cun">0</span>)</h2>
@@ -229,6 +231,20 @@ function inkCut(i,crop){const[c,x]=inkCanvas(i,1100),w=c.width,h=c.height;
 const inkSeen=new Map();
 function inkGet(src){if(!/^data:image\/(png|jpe?g|webp)/.test(src||''))return Promise.resolve(src);let e=inkSeen.get(src);if(!e){e={v:src};e.p=new Promise(r=>{const i=new Image();i.onerror=()=>r(src);i.onload=()=>{try{if(inkNeed(i))e.v=inkCut(i,false)||src}catch(x){}r(e.v)};i.src=src});inkSeen.set(src,e)}return e.p}
 function inkSrc(src,again){if(!src)return src;const had=inkSeen.has(src),p=inkGet(src);if(!had)p.then(v=>{if(v!==src)again()});return inkSeen.has(src)?inkSeen.get(src).v:src}
+/* ===== WhatsApp messages sent together with the PDF (kept on this phone, edited in Receipts > Settings) ===== */
+const MSG_KEY='selesma-wa-v1',MSG_END='\n\nSELESMA DESIGN STUDIO (PVT) LTD\n070 370 0351',MSG_DEF={
+en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.'+MSG_END,
+quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.'+MSG_END,
+inv:'Dear {name},\n\nYour {type} is attached.\n\nOnce you have made the payment, please send us the slip on this number. Thank you.'+MSG_END},
+si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.'+MSG_END,
+quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.'+MSG_END,
+inv:'ආයුබෝවන් {name},\n\nඔබගේ {type} මේ සමඟ එවා ඇත.\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.'+MSG_END}};
+function msgSet(){let s=null;try{s=JSON.parse(localStorage.getItem(MSG_KEY)||'null')}catch(e){}s=s&&typeof s==='object'?s:{};return{lang:s.lang==='si'?'si':'en',off:s.off||{},txt:{en:{...s.txt?.en},si:{...s.txt?.si}}}}
+function msgSave(s){try{localStorage.setItem(MSG_KEY,JSON.stringify(s));return true}catch(e){return false}}
+function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:MSG_DEF[s.lang][k]}
+/* '' when that message is switched off */
+function msgFor(k,name,final){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim(),v=s.lang==='si'?{type:final?'අවසාන ගෙවීමේ invoice එක':'කොටස් ගෙවීමේ invoice එක'}:{type:final?'final payment invoice':'part payment invoice'};
+  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).replace(/\{type\}/g,v.type).trim()}
 /* ===== One round seal for Receipts, Quotations and Invoices (kept on this phone) ===== */
 const SEAL_KEY='selesma-seal-v1';
 function sharedSeal(){try{return JSON.parse(localStorage.getItem(SEAL_KEY)||'null')}catch(e){return null}}
@@ -358,7 +374,7 @@ async function pdfOf(cs,wp,hp,js){const en=new TextEncoder,out=[],off=[];let n=0
   const xr=n,T=3+N*3;add(`xref\n0 ${T}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${T}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(out,{type:'application/pdf'})}
 
 // ===== New / edit form =====
-const read=()=>{const a=cents($('amt').value),b=$('bal').value.trim(),m=$('meth').value;return{amt:a||0,name:$('name').value.trim(),town:$('town').value.trim(),purp:$('purp').value.trim(),meth:m,date:$('date').value||today(),ref:m==='Cash'?'':$('ref').value.trim(),proj:$('proj').value.trim(),bal:b?cents(b):null,dz:dzOf(edit&&R.get(edit)||{}),sent:edit?R.get(edit)?.sent??1:0,refund:co.refund||'',tel:$('tel').value.trim(),sig:$('sig').checked,seal:$('seal').checked&&!!sealNow(),stamp:$('stamp').checked}};
+const read=()=>{const a=cents($('amt').value),b=$('bal').value.trim(),m=$('meth').value;return{amt:a||0,name:$('name').value.trim(),town:$('town').value.trim(),purp:$('purp').value.trim(),meth:m,date:$('date').value||today(),ref:m==='Cash'?'':$('ref').value.trim(),proj:$('proj').value.trim(),bal:b?cents(b):null,dz:dzOf({}),sent:edit?R.get(edit)?.sent??1:0,refund:co.refund||'',tel:$('tel').value.trim(),sig:$('sig').checked,seal:$('seal').checked&&!!sealNow(),stamp:$('stamp').checked}};
 const startNo=()=>{const n=parseInt(co.start,10);return n>0?n:200};
 const nextNo=()=>{let n=0;for(const k of R.keys())if(k.startsWith(co.pre))n=Math.max(n,parseInt(k.slice(co.pre.length),10)||0);return Math.max(n+1,startNo(),(+co.last||0)+1)};
 const noStr=n=>co.pre+String(n).padStart(4,'0');
@@ -451,22 +467,29 @@ let ds=0;async function designs(el,r,on){const me=++ds;if(!el.children.length)el
   for(const b of el.children)b.setAttribute('aria-pressed',+b.dataset.d===on);const sig=JSON.stringify([{...r,dz:0,edited:0},co,sealNow().length]);if(el.dataset.sig===sig)return;el.dataset.sig='';for(const b of el.children){const u=tiny(await draw({...r,dz:+b.dataset.d}));if(me!==ds)return;b.firstChild.src=u}el.dataset.sig=sig}
 const SAMPLE=()=>live1()[0]||{no:noStr(startNo()),name:'Mr. / Mrs. Customer',town:'Hokandara',purp:PURP[0],meth:'Cash',date:today(),proj:'',bal:null,amt:10000000,sig:true};
 const withSeal=r=>({...r,refund:co.refund||'',seal:!!(sealNow()&&sharedSeal().rec)});
+// WhatsApp messages: switch each on or off, change the words, or go back to the first ones
+const MSGS=[['rec','Receipt එකත් එක්ක'],['quo','Quotation එකත් එක්ක'],['inv','Invoice එකත් එක්ක']];
+function msgUi(){const s=msgSet();$('wml').value=s.lang;$('wms').innerHTML=MSGS.map(([k,n])=>`<div style="border-top:1px solid var(--line);padding:12px 0;margin-top:12px"><label class="ck"><input type="checkbox" data-on="${k}"${s.off[k]?'':' checked'}>${n} message එක යවන්න</label><div${s.off[k]?' hidden':''}><textarea rows="9" data-tx="${k}" aria-label="${n} යන message එක">${esc(msgRaw(k,s))}</textarea><button type="button" data-re="${k}" style="margin-top:8px;font-weight:500"${typeof s.txt[s.lang][k]==='string'?'':' hidden'}>මුල් message එක ආයෙත් දාන්න</button></div></div>`).join('')+'<p class="m">Invoice message එකේ {type} තියෙන තැනට part payment ද final payment ද කියන එක ඉබේම එනවා.</p>'}
+const msgKeep=s=>{const ok=msgSave(s);if(!ok)toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.');return ok};
+$('wml').onchange=e=>{const s=msgSet();s.lang=e.target.value;msgKeep(s);msgUi()};
+$('wms').onchange=e=>{const k=e.target.dataset.on;if(!k)return;const s=msgSet();if(e.target.checked)delete s.off[k];else s.off[k]=1;if(msgKeep(s))toast(e.target.checked?'Message එක on කළා':'Message එක off කළා');msgUi()};
+$('wms').oninput=e=>{const k=e.target.dataset.tx;if(!k)return;const s=msgSet(),v=e.target.value;if(v===MSG_DEF[s.lang][k])delete s.txt[s.lang][k];else s.txt[s.lang][k]=v;msgKeep(s);e.target.nextElementSibling.hidden=!(k in s.txt[s.lang])};
+$('wms').onclick=e=>{const k=e.target.dataset.re;if(!k)return;const s=msgSet();delete s.txt[s.lang][k];msgKeep(s);msgUi()};
 $('dzset').onclick=async e=>{const b=e.target.closest('[data-d]');if(b&&await saveCo({dz:+b.dataset.d})){designs($('dzset'),withSeal(SAMPLE()),co.dz);toast('අලුත් receipts වලට මේ design එක එනවා')}};
-$('dzview').onclick=async e=>{const b=e.target.closest('[data-d]'),r=R.get(cur);if(!b||!r||busy)return;busy=true;const n=+b.dataset.d;try{await db.doc('receipts/'+cur).update({dz:n});R.set(cur,{...R.get(cur),dz:n});busy=false;await paint()}catch(x){toast('වෙනස් වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.')}busy=false};
 
 // ===== Finished receipt =====
 let vs=0,arm=0,files=null;
 const wa=t=>{let d=t.replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===10&&d[0]==='0')d='94'+d.slice(1);else if(d.length===9)d='94'+d;return d};
 async function view(no){cur=no;show('view');await paint()}
 async function paint(){const r=R.get(cur);if(!r)return;arm=0;delete $('del').dataset.arm;$('del').textContent='Delete කරන්න';$('vtitle').textContent=r.no+(r.void?' (අවලංගුයි)':'');$('void').textContent=r.void?'ආයෙත් වලංගු කරන්න':'අවලංගු කරන්න';
-  $('wa').href='https://wa.me/'+wa(r.tel||'')+'?text='+encodeURIComponent('ඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.\n\n'+co.name);
-  $('vnote').textContent=local?'':'Claude ඇතුළේදී share menu එක අරින්න බැරි නිසා, මෙතන එබුවම PDF එක save වෙනවා.';files=null;for(const b of $('dzview').children)b.setAttribute('aria-pressed',+b.dataset.d===dzOf(r));const me=++vs,c=await draw(r);if(me!==vs)return;$('done').src=c.toDataURL('image/jpeg',.93);const big=await draw(r,PRINT),j=await blob(big),p=await pdfOf([big],595.28,420.83,[j]);big.width=1;if(me!==vs)return;files={jpg:new File([j],fname(r,'jpg'),{type:'image/jpeg'}),pdf:new File([p],fname(r,'pdf'),{type:'application/pdf'})};designs($('dzview'),r,dzOf(r))}
+  const msg=r.void?'':msgFor('rec',r.name);$('wa').href='https://wa.me/'+wa(r.tel||'')+(msg?'?text='+encodeURIComponent(msg):'');
+  $('vnote').textContent=local?'':'Claude ඇතුළේදී share menu එක අරින්න බැරි නිසා, මෙතන එබුවම PDF එක save වෙනවා.';files=null;const me=++vs,c=await draw(r);if(me!==vs)return;$('done').src=c.toDataURL('image/jpeg',.93);const big=await draw(r,PRINT),j=await blob(big),p=await pdfOf([big],595.28,420.83,[j]);big.width=1;if(me!==vs)return;files={jpg:new File([j],fname(r,'jpg'),{type:'image/jpeg'}),pdf:new File([p],fname(r,'pdf'),{type:'application/pdf'})}}
 const fname=(r,x)=>('Receipt '+r.no+' '+r.name).replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80)+'.'+x;
 async function save(filename,data){if(!dl){if(local){const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return}toast('මෙතන file save කරන්න බැහැ. Claude app එකෙන් අරින්න.');return}try{await dl.save({filename,data});toast('Save වුණා')}catch(e){toast('File එක save වුණේ නැහැ.')}}
 // The share sheet must open straight from the tap, so the files are made before it
 const sent=async()=>{const r=R.get(cur);if(!r||r.sent===1)return;R.set(cur,{...r,sent:1});await db.doc('receipts/'+cur).update({sent:1})};
 async function share(f,rc){if(!f){toast('තව තත්පරයක් ඉන්න, receipt එක හැදෙනවා.');return}
-  const d={files:[f]};let can=false;try{can=!!navigator.canShare?.(d)}catch(e){}
+  const d={files:[f]},r0=rc&&R.get(cur),msg=r0&&!r0.void?msgFor('rec',r0.name):'';if(msg)d.text=msg;let can=false;try{can=!!navigator.canShare?.(d)}catch(e){}
   if(can)try{await navigator.share(d);if(rc)sent();return}catch(e){if(e.name==='AbortError')return}
   save(f.name,f);if(rc)sent()}
 $('jpg').onclick=()=>share(files?.jpg,1);$('pdf').onclick=()=>share(files?.pdf,1);
@@ -540,7 +563,7 @@ let stF=null;$('acpdf').onclick=async()=>{const c=A.C.get(who),b=$('acpdf');if(s
 
 // ===== Settings =====
 const px=$('pad').getContext('2d');
-async function fillSet(){reasonList();sealUi();custUi();lockUi();designs($('dzset'),withSeal(SAMPLE()),co.dz||1);for(const k of SK)$('s-'+k).value=co[k]||'';sign=co.sign;inked=false;await media()}
+async function fillSet(){msgUi();reasonList();sealUi();custUi();lockUi();designs($('dzset'),withSeal(SAMPLE()),co.dz||1);for(const k of SK)$('s-'+k).value=co[k]||'';sign=co.sign;inked=false;await media()}
 async function media(){px.clearRect(0,0,900,300);const i=await pic(await inkGet(sign));if(i&&!inked){const k=Math.min(860/i.width,280/i.height,1);px.drawImage(i,(900-i.width*k)/2,(300-i.height*k)/2,i.width*k,i.height*k)}}
 let last=null;const at=e=>{const b=$('pad').getBoundingClientRect();return[(e.clientX-b.left)*900/b.width,(e.clientY-b.top)*300/b.height]};
 $('pad').onpointerdown=e=>{$('pad').setPointerCapture(e.pointerId);last=at(e);inked=true;px.lineCap=px.lineJoin='round';px.lineWidth=7;px.strokeStyle='#14233f'};
@@ -559,12 +582,12 @@ const LS='selesma-receipts-v1',lget=()=>JSON.parse(localStorage.getItem(LS)||'{}
 function localDb(){const subs=[],fire=()=>subs.forEach(f=>f()),put=o=>{localStorage.setItem(LS,JSON.stringify(o));fire()},sn=(p,o=lget())=>({id:p.split('/')[1],exists:p in o,data:()=>o[p]});addEventListener('storage',e=>{if(e.key===LS)fire()});navigator.storage?.persist?.().catch(()=>{});
   const sub=f=>{subs.push(f);f()};
   return{doc:p=>({get:async()=>sn(p),set:async v=>{const o=lget();o[p]=v;put(o)},del:async()=>{const o=lget();delete o[p];put(o)},update:async v=>{const o=lget();o[p]={...o[p],...v};put(o)},onSnapshot:f=>sub(()=>f(sn(p)))}),collection:c=>({onSnapshot:f=>sub(()=>{const o=lget();f({docs:Object.keys(o).filter(k=>k.startsWith(c+'/')).map(k=>sn(k,o))})})})}}
-$('bk').onclick=()=>{if(!ready)return;const f=new File([JSON.stringify({app:'selesma-receipts',at:new Date().toISOString(),settings:co,receipts:[...R.values()],seal:sharedSeal(),customers:custAll(),unlock:SelLock.token()||undefined})],'Selesma receipts backup '+today()+'.json',{type:'application/json'});save(f.name,f)};
+$('bk').onclick=()=>{if(!ready)return;const f=new File([JSON.stringify({app:'selesma-receipts',at:new Date().toISOString(),settings:co,receipts:[...R.values()],seal:sharedSeal(),customers:custAll(),messages:msgSet(),unlock:SelLock.token()||undefined})],'Selesma receipts backup '+today()+'.json',{type:'application/json'});save(f.name,f)};
 $('rs').onclick=()=>$('rsf').click();
 $('rsf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready||busy)return;busy=true;let n=0,clash=0;try{const d=JSON.parse(await f.text());if(d.app!=='selesma-receipts'||!Array.isArray(d.receipts))throw 0;
   for(const r of d.receipts){if(!r||typeof r.no!=='string'||!/^[A-Za-z0-9-]+$/.test(r.no)||typeof r.name!=='string'||!(r.amt>0)||!/^\d{4}-\d\d-\d\d$/.test(r.date))continue;const o=R.get(r.no);if(o){if(o.at!==r.at)clash++;continue}await db.doc('receipts/'+r.no).set({...r,cid:r.cid||r.no+'-'+r.at});n++}
   const g=await db.doc('settings/company').get(),have=g.exists?g.data():{},o={};for(const k of[...SK,'sign'])if(typeof d.settings?.[k]==='string'&&!have[k])o[k]=d.settings[k];if(!have.purp&&Array.isArray(d.settings?.purp))o.purp=d.settings.purp.filter(p=>typeof p==='string'&&p.trim());if(!have.dz&&dzOk(d.settings?.dz))o.dz=d.settings.dz;
-  await db.doc('settings/company').set({...have,...o});if(d.customers&&typeof d.customers==='object')custAdd(Object.values(d.customers).filter(c=>c&&!c.gone));co={...DEF,...have,...o};chips();if(!sealNow()&&typeof d.seal?.data==='string'&&d.seal.data.startsWith('data:image/')){saveSeal({...d.seal,gone:false});$('seal').checked=!!sharedSeal().rec}
+  await db.doc('settings/company').set({...have,...o});if(d.customers&&typeof d.customers==='object')custAdd(Object.values(d.customers).filter(c=>c&&!c.gone));if(d.messages&&typeof d.messages==='object'&&!localStorage.getItem(MSG_KEY))msgSave(d.messages);co={...DEF,...have,...o};chips();if(!sealNow()&&typeof d.seal?.data==='string'&&d.seal.data.startsWith('data:image/')){saveSeal({...d.seal,gone:false});$('seal').checked=!!sharedSeal().rec}
   fillSet();toast('Receipts '+n+'ක් එකතු වුණා.'+(clash?' එකම අංකය තියෙන වෙනස් receipts '+clash+'ක් ගත්තේ නැහැ.':''))}catch(x){toast(n?'Receipts '+n+'ක් විතරයි එකතු වුණේ. ආයෙත් උත්සාහ කරන්න.':'ඒ file එක හරි backup එකක් නෙවෙයි.')}busy=false};
 
 // ===== Start =====
