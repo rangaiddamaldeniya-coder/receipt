@@ -2,6 +2,49 @@
 <html lang="si">
 <head>
 <meta charset="utf-8">
+<style>html.lk{background:#000}html.lk body>*:not(#splash){visibility:hidden!important}
+#lock{position:fixed;inset:0;z-index:98;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;font:16px/1.5 "Hanken Grotesk","Noto Sans Sinhala",system-ui,sans-serif;text-align:center}
+#lock p{margin:0;min-height:24px}#lock .d{display:flex;gap:18px}#lock .d i{width:16px;height:16px;border-radius:50%;border:2px solid #f1c22a}#lock .d i.on{background:#f1c22a}
+#lock .k{display:grid;grid-template-columns:repeat(3,76px);gap:12px}#lock button{font:inherit;color:#fff;background:#1d1d1b;border:0;border-radius:50%;width:76px;height:76px;font-size:26px;font-weight:600;cursor:pointer;padding:0}#lock button:active{background:#44443f}#lock button.t{background:none;font-size:14px;font-weight:500;line-height:1.25}#lock button.w{width:auto;height:auto;min-height:46px;border-radius:8px;padding:8px 16px;font-size:15px;font-weight:500;background:none;color:#d6d6d0}#lock :focus-visible{outline:3px solid #f1c22a;outline-offset:2px}#lock button:disabled{opacity:.35}</style>
+<script>
+/* ===== App lock: a 4-digit PIN, or the phone's own fingerprint. It hides the app from other people who hold the phone ===== */
+window.SelLock=(()=>{
+const K='selesma-lock-v1',S='selesma-lock-ok',LS=window.localStorage,SS=window.sessionStorage,AWAY=5*60000;
+const rd=()=>{try{return JSON.parse(LS.getItem(K)||'null')}catch(e){return null}},wr=v=>LS.setItem(K,JSON.stringify(v));
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''),un=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const hash=async(pin,salt)=>hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(salt),iterations:120000},await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']),256));
+const fresh=()=>{try{const v=JSON.parse(SS.getItem(S)||'null');return !!v&&(!v.h||Date.now()-v.h<AWAY)}catch(e){return false}},ok=()=>{try{SS.setItem(S,'{}')}catch(e){}};
+let el=null,pin='',busy=false,done=null,isAsk=false;
+const msg=t=>{const p=el&&el.querySelector('.m');if(p)p.textContent=t};
+const dots=()=>el&&el.querySelectorAll('.d i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
+function open(){document.documentElement.classList.remove('lk');if(el)el.remove();el=null;pin='';const d=done;done=null;if(!isAsk)ok();if(d)d(true)}
+async function finger(quiet){const c=rd();if(!c||!c.c||busy)return;busy=true;
+  try{const r=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:un(c.c),transports:['internal']}],userVerification:'required',timeout:60000}});if(r&&new Uint8Array(r.response.authenticatorData)[32]&4){wr({...rd(),f:0,u:0});busy=false;open();return}}
+  catch(e){if(!quiet)msg('Fingerprint එක හරි ගියේ නැහැ. PIN එක දාන්න.')}busy=false}
+async function key(k){if(busy||!el)return;const c=rd();if(!c){open();return}
+  if(k==='x'){pin=pin.slice(0,-1);dots();return}if(pin.length>3)return;
+  const wait=(c.u||0)-Date.now();if(wait>0){msg('තත්පර '+Math.ceil(wait/1000)+'කින් ආයෙත් උත්සාහ කරන්න.');return}
+  pin+=k;dots();if(pin.length<4)return;busy=true;const good=await hash(pin,c.s)===c.h;busy=false;
+  if(good){wr({...c,f:0,u:0});open();return}
+  const f=(c.f||0)+1;wr({...c,f,u:f>=5?Date.now()+Math.min(300,30*2**(f-5))*1000:0});pin='';dots();msg(f>=5?'වැරදියි. ටිකක් ඉඳලා උත්සාහ කරන්න.':'PIN එක වැරදියි.')}
+function show(ask){if(el)return;isAsk=!!ask;pin='';const c=rd(),f=!!(c&&c.c);el=document.createElement('div');el.id='lock';el.setAttribute('role','dialog');el.setAttribute('aria-label','PIN');
+  el.innerHTML='<b style="font-size:20px;font-weight:600">'+(ask?'තහවුරු කරන්න PIN එක දාන්න':'PIN එක දාන්න')+'</b><div class="d" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="m" role="status"></p><div class="k">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" data-k="'+n+'">'+n+'</button>').join('')+(f?'<button type="button" class="t" data-a="f">Finger<br>print</button>':'<span></span>')+'<button type="button" data-k="0">0</button><button type="button" class="t" data-k="x" aria-label="මකන්න">⌫</button></div>'+(ask?'<button type="button" class="w" data-a="c">එපා</button>':'<button type="button" class="w" data-a="r">PIN එක අමතකද?</button>')+'<input type="file" accept=".json,application/json" hidden>';
+  document.documentElement.appendChild(el);const inp=el.querySelector('input');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)key(b.dataset.k);else if(b.dataset.a==='f')finger();else if(b.dataset.a==='c'){const d=done;done=null;el.remove();el=null;if(d)d(false)}else{msg('මේ phone එකෙන් ගත්ත Receipts backup file එක තෝරන්න.');setTimeout(()=>inp.click(),900)}};
+  inp.onchange=async()=>{try{const d=JSON.parse(await inp.files[0].text()),c=rd();if(d.app==='selesma-receipts'&&d.unlock&&d.unlock===c.t){LS.removeItem(K);open();return}}catch(e){}inp.value='';msg('ඒ file එකෙන් අරින්න බැහැ. PIN එක දැම්මට පස්සේ ගත්ත backup එකක් ඕන.')};
+  if(f)setTimeout(()=>{if(el&&!document.hidden)finger(true)},ask?50:(document.getElementById('splash')&&!document.getElementById('splash').hidden?2200:150))}
+addEventListener('keydown',e=>{if(!el)return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('x')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(!el&&SS.getItem(S)==='{}')SS.setItem(S,JSON.stringify({h:Date.now()}))}catch(e){}}else if(rd()&&!el){if(fresh())ok();else{document.documentElement.classList.add('lk');show()}}});
+addEventListener('pagehide',()=>{try{if(!el&&SS.getItem(S)==='{}')SS.setItem(S,JSON.stringify({h:Date.now()}))}catch(e){}});
+if(rd()){if(fresh())ok();else{document.documentElement.classList.add('lk');document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>show()):show()}}
+return{on:()=>!!rd(),finger:()=>!!(rd()||{}).c,token:()=>(rd()||{}).t||'',
+  ask:()=>new Promise(r=>{if(!rd())return r(true);done=r;show(true)}),
+  set:async p=>{const c=rd()||{},s=hex(rnd(16));wr({s,h:await hash(p,s),t:c.t||hex(rnd(16)),c:c.c||''});ok()},
+  off:()=>LS.removeItem(K),
+  can:async()=>{try{return !!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}},
+  addFinger:async()=>{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'SELESMA'},user:{id:rnd(16),name:'SELESMA app',displayName:'SELESMA app'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});wr({...rd(),c:hex(c.rawId)})},
+  dropFinger:()=>wr({...rd(),c:''})}})();
+</script>
 <title>Receipts · SELESMA DESIGN STUDIO (PVT) LTD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SELESMA"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="app-192.png"><link rel="apple-touch-icon" href="app-192.png">
@@ -49,11 +92,11 @@ header{background:#000;color:#fff;position:sticky;top:0;z-index:5}
 h1{font-size:19px;margin:0;font-weight:600}
 .swa{display:flex;flex:1 1 260px;max-width:560px}.swa a{flex:1;color:#d8d8d4;text-decoration:none;text-align:center;font-weight:600;font-size:16px;padding:4px 2px 6px;border-bottom:4px solid transparent}.swa a[aria-current]{color:#fff;border-color:#f1c22a}
 nav{display:flex;flex:1 1 300px;max-width:460px}
-nav button{flex:1;background:none;color:#d8d8d4;border:0;border-bottom:4px solid transparent;border-radius:0;padding:6px 4px}
+nav button{flex:1 1 auto;font-size:15px;background:none;color:#d8d8d4;border:0;border-bottom:4px solid transparent;border-radius:0;padding:6px 4px}
 nav [aria-current=true]{color:#fff;border-color:#fff}
 main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 </style>
-<header><div class="hi"><div class="swa"><a href="./" aria-current="page">Receipts</a><a href="quote.html">Quotations</a><a href="invoice.html">Invoices</a></div><nav aria-label="Menu"><button data-t="new">අලුත් එකක්</button><button data-t="list">ලැයිස්තුව</button><button data-t="set">සැකසුම්</button></nav></div></header>
+<header><div class="hi"><div class="swa"><a href="./" aria-current="page">Receipts</a><a href="quote.html">Quotations</a><a href="invoice.html">Invoices</a></div><nav aria-label="Menu"><button data-t="new">අලුත් එකක්</button><button data-t="list">ලැයිස්තුව</button><button data-t="acc">ගිණුම්</button><button data-t="set">සැකසුම්</button></nav></div></header>
 <main>
 <p id="state" class="m" role="status">Load වෙනවා…</p>
 <style>
@@ -88,7 +131,7 @@ main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 <section id="p-view" hidden><h2 id="vtitle"></h2>
 <div style="max-width:760px"><img class="paper" id="done" alt="Receipt එක">
 <div class="dz" id="dzview" role="group" aria-label="Design"></div>
-<div class="acts"><button class="y w" id="pdf" style="min-height:56px;font-size:18px">PDF එක Share කරන්න</button><button id="jpg">Image ලෙස share</button><a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp chat එක</a><button id="dup" class="w">Duplicate කරලා අලුත් එකක්</button><button id="edit">වෙනස් කරන්න</button><button id="another">හිස් අලුත් එකක්</button><button id="void" class="bad w"></button></div>
+<div class="acts"><button class="y w" id="pdf" style="min-height:56px;font-size:18px">PDF එක Share කරන්න</button><button id="jpg">Image ලෙස share</button><a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp chat එක</a><button id="dup" class="w">Duplicate කරලා අලුත් එකක්</button><button id="edit">වෙනස් කරන්න</button><button id="another">හිස් අලුත් එකක්</button><button id="void" class="bad"></button><button id="del" class="bad">Delete කරන්න</button></div>
 <p class="m" id="vnote" role="status" style="margin-top:12px"></p></div></section>
 
 <style>
@@ -97,7 +140,13 @@ main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 .it b{font-weight:600;overflow-wrap:anywhere}.it .a{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.it.v b,.it.v .a{text-decoration:line-through;color:var(--mut)}
 </style>
 <section id="p-list" hidden><div class="two"><label>මාසය<select id="mon"></select></label><label>සොයන්න<input id="q" type="search" placeholder="නම, අංකය"></label></div>
-<div class="tot"><b id="sum"></b><span class="m" id="cnt"></span></div><div id="items"></div><button id="csv" style="margin-top:16px">මේ ලැයිස්තුව CSV එකක් ලෙස</button></section>
+<div class="tot"><b id="sum"></b><span class="m" id="cnt"></span></div><button type="button" id="pickd" style="width:100%;margin:4px 0 10px;font-weight:500">Receipts තෝරලා delete කරන්න</button><div id="items"></div><div id="dbar" hidden style="position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0;background:var(--bg);border-top:1px solid var(--line)"><button type="button" id="dno">නවත්වන්න</button><button type="button" id="dgo" class="bad"></button></div><button id="csv" style="margin-top:16px">මේ ලැයිස්තුව CSV එකක් ලෙස</button></section>
+
+<style>.sumr{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.sumr b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:150px;margin:18px 0 22px}.bars div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:12px;color:var(--mut);gap:4px}.bars i{display:block;background:var(--y);border-radius:4px 4px 0 0;min-height:2px}</style>
+<section id="p-acc" hidden><div id="acmain"><label>කාලය<select id="acp"><option value="m">මේ මාසය</option><option value="p">ගිය මාසය</option><option value="y">මේ අවුරුද්ද</option><option value="">සියල්ල</option></select></label>
+<div class="tot"><b id="acr"></b><span class="m" id="acn"></span></div><div id="acs"></div><div class="bars" id="acb"></div>
+<h2>Customer ගිණුම්</h2><input id="acq" type="search" placeholder="නම හෝ අංකය සොයන්න" aria-label="Customer කෙනෙක් සොයන්න"><div id="acl"></div><p class="m" id="acnote" style="margin-top:14px"></p></div>
+<div id="acone" hidden><button type="button" id="acback">← ගිණුම්</button><h2 id="acname" style="margin-top:16px"></h2><p class="m" id="actel"></p><div id="acsum" style="margin-top:12px"></div><div class="acts"><button type="button" class="y w" id="acpdf">ගිණුම PDF එකක් ලෙස Share කරන්න</button><button type="button" class="w" id="acnew">මේ customer ට අලුත් receipt එකක්</button></div><h2 style="margin-top:24px">විස්තර</h2><div id="actx"></div></div></section>
 
 <section id="p-set" hidden><button type="button" id="inst" class="y" style="width:100%;max-width:620px;margin-bottom:22px" hidden>App එක home screen එකට දාන්න</button><h2>Receipt එකේ design එක</h2>
 <p class="m">මෙතන තෝරන එක අලුත් receipts වලට එනවා. හදපු receipt එකක් ඇරලා ඒකට විතරක් වෙන එකක් දාන්නත් පුළුවන්.</p>
@@ -120,6 +169,9 @@ main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 <label>යට ස්තූති පේළිය<input id="s-foot"></label><label>Refund සටහන (එපා නම් හිස් කරන්න)<input id="s-refund"></label><label>යට සටහන (note)<textarea id="s-note" rows="4"></textarea></label>
 <div><p class="m">අත්සන: කොටුව ඇතුළේ ඇඟිල්ලෙන් අඳින්න, නැත්නම් image එකක් දාන්න</p><canvas id="pad" width="900" height="300" style="width:100%;max-width:450px;aspect-ratio:3;border:1px solid var(--mut);border-radius:8px;background:#fff;touch-action:none;display:block;margin-top:4px"></canvas></div>
 <div class="acts" style="margin:0"><button id="sup">අත්සනේ image එකක් දාන්න</button><button id="clr">අත්සන මකන්න</button><input type="file" id="sfile" accept="image/*" hidden><button class="y w" id="s-save">සැකසුම් save කරන්න</button></div>
+<div style="border-top:1px solid var(--line);padding-top:16px"><h2>App එකට PIN එකක්</h2><p class="m" id="lkst"></p>
+<form id="lkf" class="form" style="margin-top:10px"><div class="two"><label>අලුත් PIN එක (අංක 4)<input id="lk1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>ආයෙත් දාන්න<input id="lk2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label></div><button class="y" id="lkgo"></button></form>
+<div class="acts"><button type="button" id="lkfp" hidden></button><button type="button" id="lkoff" class="bad" hidden>PIN එක අයින් කරන්න</button></div></div>
 <div style="border-top:1px solid var(--line);padding-top:16px"><h2>Backup</h2><p class="m" id="where"></p><div class="acts"><button id="bk">Backup එකක් ගන්න</button><button id="rs">Backup එකක් දාන්න</button></div><input type="file" id="rsf" accept=".json,application/json" hidden></div>
 </div></section>
 </div></main>
@@ -163,15 +215,16 @@ function saveSeal(p){try{localStorage.setItem(SEAL_KEY,JSON.stringify({data:'',r
 /* Small enough for the shared storage of the three pages */
 function sealFit(src){return new Promise(r=>{const i=new Image();i.onerror=()=>r('');i.onload=()=>{let m=520,u='';do{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);try{const g=x.getImageData(0,0,c.width,c.height),d=g.data;for(let p=0;p<d.length;p+=4){const n=Math.min(d[p],d[p+1],d[p+2]);if(n>232)d[p+3]=0;else if(n>200)d[p+3]=Math.round(d[p+3]*(232-n)/32)}x.putImageData(g,0,0)}catch(e){}u=c.toDataURL('image/png');m-=60}while(u.length>180000&&m>150);r(u)};i.src=src})}
 const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
-let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4500)};
+let tt;const toast=(s,act,fn)=>{const t=$('toast');t.textContent=s;if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.style.cssText='margin-left:12px;min-height:40px;background:#f1c22a;border:0;color:#161615';b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,act?9000:4500)};
 
 // ===== The receipt itself, drawn at A5 landscape (as wide as an A4 sheet, so one receipt prints on half of it) =====
 const W=1754,H=1240,cache={},INK='#161615',MUT='#6a6a65',GOLD='#f1c22a',DZ=['Classic','Letterhead','Side','Voucher','Diagonal','Architect','Executive','Wave'];
 const dzOk=n=>Number.isInteger(n)&&n>0&&n<=DZ.length,dzOf=r=>dzOk(r.dz)?r.dz:dzOk(co.dz)?co.dz:1;
 const pic=src=>!src?null:cache[src]??=new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 let slowFont=false; // no internet for the fonts: wait for them once, not for every drawing
-async function draw(r){
-  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+const PRINT=2480/W; // A5 at 300 dpi; the screen copy stays small and quick
+async function draw(r,z0=1){
+  const c=document.createElement('canvas');c.width=Math.round(W*z0);c.height=Math.round(H*z0);const x=c.getContext('2d');x.scale(z0,z0);x.imageSmoothingQuality='high';
   const all=[co.name,co.addr,co.note,co.refund,co.foot,co.by,r.name,r.town,r.purp,r.proj,'අ A'].join(' ');
   await Promise.race([Promise.all([400,500,600,700].flatMap(w=>[document.fonts.load(w+' 40px "Hanken Grotesk"',all),document.fonts.load(w+' 40px "Noto Sans Sinhala"',all)])).catch(()=>{}),new Promise(q=>setTimeout(()=>{slowFont=true;q()},slowFont?150:3000))]);
   const lg=await pic(LOGO),sg=r.sig?await pic(co.sign):null,sl=r.seal?await pic(sealNow()):null,L=84,E=W-84;
@@ -278,15 +331,15 @@ async function draw(r){
   if(r.void){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.strokeStyle='#c4281e';x.lineWidth=10;x.strokeRect(-500,-105,1000,210);T('CANCELLED',0,52,142,700,'center','#c4281e');x.restore()}
   return c}
 const blob=(c,t='image/jpeg')=>new Promise(r=>c.toBlob(r,t,.93));
-async function pdf(c){const j=new Uint8Array(await(await blob(c)).arrayBuffer()),en=new TextEncoder,out=[],off=[];let n=0;const add=v=>{const u=typeof v==='string'?en.encode(v):v;out.push(u);n+=u.length},obj=(i,s)=>{off[i]=n;add(i+' 0 obj\n'+s+'\nendobj\n')};
-  const s='q 595.28 0 0 420.83 0 0 cm /I Do Q';add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 420.83]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>');obj(4,`<</Length ${s.length}>>\nstream\n${s}\nendstream`);
-  off[5]=n;add(`5 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);add(j);add('\nendstream\nendobj\n');
-  const xr=n;add('xref\n0 6\n0000000000 65535 f \n'+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(out,{type:'application/pdf'})}
+async function pdfOf(cs,wp,hp,js){const en=new TextEncoder,out=[],off=[];let n=0;const add=v=>{const u=typeof v==='string'?en.encode(v):v;out.push(u);n+=u.length},obj=(i,s)=>{off[i]=n;add(i+' 0 obj\n'+s+'\nendobj\n')},N=cs.length;
+  add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Kids[${cs.map((_,i)=>3+i*3+' 0 R').join(' ')}]/Count ${N}>>`);const s=`q ${wp} 0 0 ${hp} 0 0 cm /I Do Q`;
+  for(let i=0;i<N;i++){const a=3+i*3,wd=cs[i].width,ht=cs[i].height,j=new Uint8Array(await(js?.[i]||await blob(cs[i])).arrayBuffer());obj(a,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${wp} ${hp}]/Resources<</XObject<</I ${a+2} 0 R>>>>/Contents ${a+1} 0 R>>`);obj(a+1,`<</Length ${s.length}>>\nstream\n${s}\nendstream`);off[a+2]=n;add(`${a+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${wd}/Height ${ht}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);add(j);add('\nendstream\nendobj\n')}
+  const xr=n,T=3+N*3;add(`xref\n0 ${T}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${T}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(out,{type:'application/pdf'})}
 
 // ===== New / edit form =====
-const read=()=>{const a=cents($('amt').value),b=$('bal').value.trim(),m=$('meth').value;return{amt:a||0,name:$('name').value.trim(),town:$('town').value.trim(),purp:$('purp').value.trim(),meth:m,date:$('date').value||today(),ref:m==='Cash'?'':$('ref').value.trim(),proj:$('proj').value.trim(),bal:b?cents(b):null,dz:dzOf(edit&&R.get(edit)||{}),refund:co.refund||'',tel:$('tel').value.trim(),sig:$('sig').checked,seal:$('seal').checked&&!!sealNow(),stamp:$('stamp').checked}};
+const read=()=>{const a=cents($('amt').value),b=$('bal').value.trim(),m=$('meth').value;return{amt:a||0,name:$('name').value.trim(),town:$('town').value.trim(),purp:$('purp').value.trim(),meth:m,date:$('date').value||today(),ref:m==='Cash'?'':$('ref').value.trim(),proj:$('proj').value.trim(),bal:b?cents(b):null,dz:dzOf(edit&&R.get(edit)||{}),sent:edit?R.get(edit)?.sent??1:0,refund:co.refund||'',tel:$('tel').value.trim(),sig:$('sig').checked,seal:$('seal').checked&&!!sealNow(),stamp:$('stamp').checked}};
 const startNo=()=>{const n=parseInt(co.start,10);return n>0?n:200};
-const nextNo=()=>{let n=0;for(const k of R.keys())if(k.startsWith(co.pre))n=Math.max(n,parseInt(k.slice(co.pre.length),10)||0);return Math.max(n+1,startNo())};
+const nextNo=()=>{let n=0;for(const k of R.keys())if(k.startsWith(co.pre))n=Math.max(n,parseInt(k.slice(co.pre.length),10)||0);return Math.max(n+1,startNo(),(+co.last||0)+1)};
 const noStr=n=>co.pre+String(n).padStart(4,'0');
 // The date fills itself: today's date, also when the app stayed open or a half-written receipt comes back on another day
 let day='';function newDay(){const t=today();if(day&&day!==t&&!edit&&$('date').value===day){$('date').value=t;live()}day=t}
@@ -343,6 +396,14 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const r=read(),er
   }catch(x){$('ferr').textContent='Save වුණේ නැහැ. Internet එක බලලා ආයෙත් උත්සාහ කරන්න.';$('ferr').hidden=false}
   busy=false;$('save').disabled=false};
 
+// ===== App lock =====
+async function lockUi(){const L=SelLock,on=L.on(),f=L.finger();$('lkst').textContent=on?'PIN එක දාලා තියෙන්නේ.'+(f?' Fingerprint එකෙනුත් ඇරෙනවා.':'')+' විනාඩි 5කට වඩා app එකෙන් පිට හිටියොත් ආයෙත් ඉල්ලනවා.':'Phone එක වෙන කෙනෙක් ගත්තත් මුදල් විස්තර පේන්නේ නැති වෙන්න. තුනටම (receipts, quotations, invoices) එකම PIN එකයි.';
+  $('lkgo').textContent=on?'PIN එක වෙනස් කරන්න':'PIN එක දාන්න';$('lkoff').hidden=!on;$('lkfp').hidden=!(on&&(f||await L.can()));$('lkfp').textContent=f?'Fingerprint එක අයින් කරන්න':'Fingerprint එකෙනුත් අරින්න'}
+$('lkf').onsubmit=async e=>{e.preventDefault();const a=$('lk1').value,b=$('lk2').value;if(!/^\d{4}$/.test(a)){toast('අංක 4ක් දාන්න.');return}if(a!==b){toast('දෙක එක සමාන නැහැ.');return}if(/^(\d)\1{3}$|^1234$/.test(a)){toast('ලේසියෙන් හිතාගන්න බැරි අංකයක් දාන්න.');return}
+  if(!await SelLock.ask())return;await SelLock.set(a);$('lk1').value=$('lk2').value='';lockUi();toast('PIN එක දැම්මා. දැන් අලුත් Backup එකක් ගන්න: PIN එක අමතක වුණොත් ඒකෙන් අරින්න පුළුවන්.')};
+$('lkoff').onclick=async()=>{if(await SelLock.ask()){SelLock.off();lockUi();toast('PIN එක අයින් කළා')}};
+$('lkfp').onclick=async()=>{if(SelLock.finger()){if(await SelLock.ask()){SelLock.dropFinger();lockUi()}return}try{await SelLock.addFinger();lockUi();toast('Fingerprint එක සම්බන්ධ කළා')}catch(e){toast('Fingerprint එක සම්බන්ධ වුණේ නැහැ. Phone එකේ fingerprint lock එකක් තියෙනවද බලන්න.')}};
+
 // ===== Customers =====
 function custUi(){const q=key($('cuq').value),L=custList(),M=L.filter(c=>key([c.name,c.tel,custTown(c)].join(' ')).includes(q));$('cun').textContent=L.length;
   $('cul').innerHTML=M.slice(0,q?30:6).map(c=>`<div class="rr" style="grid-template-columns:minmax(0,1fr) 48px;align-items:center;margin:0;padding:8px 0;border-top:1px solid var(--line)"><span><b style="font-weight:600;overflow-wrap:anywhere">${esc(c.name)}</b><br><span class="m">${esc([custTown(c),c.tel].filter(Boolean).join(', '))}</span></span><button type="button" class="bad" data-c="${esc(custKey(c.name))}" aria-label="${esc(c.name)} අයින් කරන්න">✕</button></div>`).join('')+(M.length>(q?30:6)?'<p class="m" style="padding:8px 0;border-top:1px solid var(--line)">තව '+(M.length-(q?30:6))+'ක් තියෙනවා. නම type කරලා සොයන්න.</p>':'')}
@@ -376,17 +437,18 @@ $('dzview').onclick=async e=>{const b=e.target.closest('[data-d]'),r=R.get(cur);
 let vs=0,arm=0,files=null;
 const wa=t=>{let d=t.replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===10&&d[0]==='0')d='94'+d.slice(1);else if(d.length===9)d='94'+d;return d};
 async function view(no){cur=no;show('view');await paint()}
-async function paint(){const r=R.get(cur);if(!r)return;arm=0;$('vtitle').textContent=r.no+(r.void?' (අවලංගුයි)':'');$('void').textContent=r.void?'ආයෙත් වලංගු කරන්න':'අවලංගු කරන්න';
+async function paint(){const r=R.get(cur);if(!r)return;arm=0;delete $('del').dataset.arm;$('del').textContent='Delete කරන්න';$('vtitle').textContent=r.no+(r.void?' (අවලංගුයි)':'');$('void').textContent=r.void?'ආයෙත් වලංගු කරන්න':'අවලංගු කරන්න';
   $('wa').href='https://wa.me/'+wa(r.tel||'')+'?text='+encodeURIComponent('ඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.\n\n'+co.name);
-  $('vnote').textContent=local?'':'Claude ඇතුළේදී share menu එක අරින්න බැරි නිසා, මෙතන එබුවම PDF එක save වෙනවා.';files=null;for(const b of $('dzview').children)b.setAttribute('aria-pressed',+b.dataset.d===dzOf(r));const me=++vs,c=await draw(r),j=await blob(c),p=await pdf(c);if(me!==vs)return;files={jpg:new File([j],fname(r,'jpg'),{type:'image/jpeg'}),pdf:new File([p],fname(r,'pdf'),{type:'application/pdf'})};$('done').src=c.toDataURL('image/jpeg',.93);designs($('dzview'),r,dzOf(r))}
+  $('vnote').textContent=local?'':'Claude ඇතුළේදී share menu එක අරින්න බැරි නිසා, මෙතන එබුවම PDF එක save වෙනවා.';files=null;for(const b of $('dzview').children)b.setAttribute('aria-pressed',+b.dataset.d===dzOf(r));const me=++vs,c=await draw(r);if(me!==vs)return;$('done').src=c.toDataURL('image/jpeg',.93);const big=await draw(r,PRINT),j=await blob(big),p=await pdfOf([big],595.28,420.83,[j]);big.width=1;if(me!==vs)return;files={jpg:new File([j],fname(r,'jpg'),{type:'image/jpeg'}),pdf:new File([p],fname(r,'pdf'),{type:'application/pdf'})};designs($('dzview'),r,dzOf(r))}
 const fname=(r,x)=>('Receipt '+r.no+' '+r.name).replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80)+'.'+x;
 async function save(filename,data){if(!dl){if(local){const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return}toast('මෙතන file save කරන්න බැහැ. Claude app එකෙන් අරින්න.');return}try{await dl.save({filename,data});toast('Save වුණා')}catch(e){toast('File එක save වුණේ නැහැ.')}}
 // The share sheet must open straight from the tap, so the files are made before it
-async function share(f){if(!f){toast('තව තත්පරයක් ඉන්න, receipt එක හැදෙනවා.');return}
+const sent=async()=>{const r=R.get(cur);if(!r||r.sent===1)return;R.set(cur,{...r,sent:1});await db.doc('receipts/'+cur).update({sent:1})};
+async function share(f,rc){if(!f){toast('තව තත්පරයක් ඉන්න, receipt එක හැදෙනවා.');return}
   const d={files:[f]};let can=false;try{can=!!navigator.canShare?.(d)}catch(e){}
-  if(can)try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}
-  save(f.name,f)}
-$('jpg').onclick=()=>share(files?.jpg);$('pdf').onclick=()=>share(files?.pdf);
+  if(can)try{await navigator.share(d);if(rc)sent();return}catch(e){if(e.name==='AbortError')return}
+  save(f.name,f);if(rc)sent()}
+$('jpg').onclick=()=>share(files?.jpg,1);$('pdf').onclick=()=>share(files?.pdf,1);
 $('another').onclick=()=>{blank();show('new')};
 // Same details on a new receipt: new number, today's date, balance worked out again
 $('dup').onclick=()=>{const r=R.get(cur);blank();for(const i of['name','town','tel','proj','purp','meth'])$(i).value=r[i]??'';$('amt').value=money(r.amt);$('sig').checked=!!r.sig;$('stamp').checked=!!r.stamp;$('seal').checked=!!(sealNow()&&('seal'in r?r.seal:sharedSeal().rec));head();canAdd();autoBal();show('new')};
@@ -396,17 +458,68 @@ $('void').onclick=async()=>{const r=R.get(cur);if(!r.void&&!arm){arm=1;$('void')
 // ===== List =====
 const rows=()=>{const m=$('mon').value,q=$('q').value.trim().toLowerCase();return[...R.values()].filter(r=>(!m||r.date.startsWith(m))&&(!q||[r.no,r.name,r.town,r.purp,r.proj,r.tel].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no))};
 function list(){const s=$('mon'),v=s.dataset.init?s.value:today().slice(0,7);s.dataset.init=1;const ms=[...new Set([today().slice(0,7),...[...R.values()].map(r=>r.date.slice(0,7))])].sort().reverse();s.innerHTML='<option value="">සියල්ල</option>'+ms.map(m=>`<option>${esc(m)}</option>`).join('');s.value=ms.includes(v)?v:'';items()}
-function items(){const L=rows(),ok=L.filter(r=>!r.void);$('sum').textContent='Rs. '+money(ok.reduce((s,r)=>s+r.amt,0));$('cnt').textContent='Receipt '+ok.length+(L.length>ok.length?', අවලංගු '+(L.length-ok.length):'');$('csv').hidden=!L.length;
-  $('items').innerHTML=L.map(r=>`<button class="it${r.void?' v':''}" data-n="${esc(r.no)}"><b>${esc(r.name)}</b><span class="a">${money(r.amt)}</span><span class="m">${esc([r.no,dmy(r.date),r.town].filter(Boolean).join(', '))}</span><span class="m a">${esc(r.meth)}</span></button>`).join('')||'<p class="m" style="padding:20px 0">මේ මාසයේ Receipt තවම නැහැ.</p>'}
+let picks=null,arm2=0;function items(){const L=rows(),ok=L.filter(r=>!r.void);$('sum').textContent='Rs. '+money(ok.reduce((s,r)=>s+r.amt,0));$('cnt').textContent='Receipt '+ok.length+(L.length>ok.length?', අවලංගු '+(L.length-ok.length):'');$('csv').hidden=!L.length;
+  $('pickd').hidden=!L.length||!!picks;$('dbar').hidden=!picks;if(picks){for(const n of[...picks])if(!R.has(n))picks.delete(n);$('dgo').textContent=arm2?'ඔව්, '+picks.size+'ක් delete කරන්න':'Delete ('+picks.size+')';$('dgo').disabled=!picks.size}
+  $('items').innerHTML=L.map(r=>`<button class="it${r.void?' v':''}" data-n="${esc(r.no)}"${picks?` aria-pressed="${picks.has(r.no)}" style="${picks.has(r.no)?'background:var(--soft);':''}"`:''}><b>${picks?(picks.has(r.no)?'☑ ':'☐ '):''}${esc(r.name)}</b><span class="a">${money(r.amt)}</span><span class="m">${esc([r.no,dmy(r.date),r.town].filter(Boolean).join(', '))}</span><span class="m a">${esc(r.meth)}</span></button>`).join('')||'<p class="m" style="padding:20px 0">මේ මාසයේ Receipt තවම නැහැ.</p>'}
 const rowHtml=r=>`<button type="button" class="it${r.void?' v':''}" data-n="${esc(r.no)}"><b>${esc(r.name)}</b><span class="a">${money(r.amt)}</span><span class="m">${esc([r.no,dmy(r.date),r.town].filter(Boolean).join(', '))}</span><span class="m a">${esc(r.meth)}</span></button>`;
 function recent(){const L=[...R.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at)));$('recent').hidden=!L.length||!!edit;$('rn').textContent=L.length;$('ritems').innerHTML=L.slice(0,1).map(rowHtml).join('')}
 $('ritems').onclick=e=>{const b=e.target.closest('[data-n]');if(b)view(b.dataset.n)};$('rall').onclick=()=>{$('mon').dataset.init=1;show('list');$('mon').value='';items()};
-$('mon').onchange=$('q').oninput=items;$('items').onclick=e=>{const b=e.target.closest('[data-n]');if(b)view(b.dataset.n)};
+$('mon').onchange=$('q').oninput=items;$('items').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;if(picks){const n=b.dataset.n;arm2=0;picks.has(n)?picks.delete(n):picks.add(n);items();return}view(b.dataset.n)};
+$('pickd').onclick=()=>{picks=new Set;arm2=0;items()};$('dno').onclick=()=>{picks=null;items()};
+$('dgo').onclick=async()=>{if(!arm2){arm2=1;items();return}const n=[...picks];picks=null;arm2=0;await remove(n);items()};
+// Deleting is for mistakes. The number of a receipt that was already sent to somebody is never given to another one
+async function remove(nos){const old=nos.map(n=>R.get(n)).filter(Boolean);if(!old.length||busy)return false;busy=true;
+  try{let last=+co.last||0;for(const r of old)if(r.sent!==0&&r.no.startsWith(co.pre))last=Math.max(last,parseInt(r.no.slice(co.pre.length),10)||0);if(last>(+co.last||0))await saveCo({last});
+    for(const r of old){R.delete(r.no);await db.doc('receipts/'+r.no).del()}
+    toast(old.length===1?old[0].no+' delete කළා.':'Receipts '+old.length+'ක් delete කළා.','ආපහු ගන්න',async()=>{for(const r of old)if(!R.has(r.no)){R.set(r.no,r);await db.doc('receipts/'+r.no).set(r)}if(tab==='list')items();toast('ආපහු ගත්තා')})
+  }catch(e){toast('Delete වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.');busy=false;return false}busy=false;return true}
+$('del').onclick=async()=>{const b=$('del');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='ඔව්, delete කරන්න';return}const n=cur;if(await remove([n]))show('list')};
 $('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};save('Receipts '+($('mon').value||'all')+'.csv',new Blob(['\ufeff'+[['No','Date','Name','Town','Amount','Method','Reference','For','Invoice','Balance','Status'],...rows().reverse().map(r=>[r.no,r.date,r.name,r.town,(r.amt/100).toFixed(2),r.meth,r.ref,r.purp,r.proj,r.bal==null?'':(r.bal/100).toFixed(2),r.void?'Cancelled':''])].map(a=>a.map(q).join(',')).join('\r\n')],{type:'text/csv'}))};
+
+// ===== Accounts: worked out only when this page is opened =====
+let A=null,who='';
+function books(){const get=k=>{try{return JSON.parse(localStorage.getItem('selesma-ledger-'+k+'-v1')||'[]')}catch(e){return[]}},C=new Map,of=n=>{const k=custKey(n);let c=C.get(k);if(!c)C.set(k,c={name:n,rec:[],inv:[],quo:[],last:''});return c};
+  const rec=[...R.values()].filter(r=>!r.void),inv=get('inv').filter(i=>i.s!=='draft'),quo=get('quo').filter(q=>q.c&&q.s!=='Rejected'),link={};
+  for(const r of rec){of(r.name).rec.push(r);if(r.proj)link[key(r.proj)]=(link[key(r.proj)]||0)+r.amt}
+  // An invoice marked Paid counts as money received even when no receipt was written for it
+  for(const i of inv){i.extra=i.s==='paid'?Math.max(0,i.t-(link[key(i.n)]||0)):0;of(i.c).inv.push(i)}for(const q of quo)of(q.c).quo.push(q);
+  for(const c of C.values()){const s=(l,f)=>l.reduce((a,x)=>a+f(x),0);c.got=s(c.rec,r=>r.amt)+s(c.inv,i=>i.extra);c.bill=s(c.inv,i=>i.t);c.due=c.bill?Math.max(0,c.bill-c.got):0;const ac=c.quo.filter(q=>q.s==='Accepted');c.job=ac.length?s(ac,q=>q.t):c.quo.length?[...c.quo].sort((a,b)=>b.d.localeCompare(a.d)||b.n.localeCompare(a.n))[0].t:0;c.last=[...c.rec.map(r=>r.date),...c.inv.map(i=>i.d),...c.quo.map(q=>q.d)].sort().at(-1)||''}
+  return{C,rec,inv,quo}}
+const sumR=(k,v,big)=>`<div class="sumr"><span>${esc(k)}</span><b${big?' style="font-size:20px"':''}>Rs. ${money(v)}</b></div>`;
+function acc(){A=books();if(who&&A.C.has(who))one(who);else{who='';$('acone').hidden=true;$('acmain').hidden=false;period();acList()}}
+function period(){const t=today(),v=$('acp').value,d=new Date;d.setDate(1);d.setMonth(d.getMonth()-1);const pre=v==='m'?t.slice(0,7):v==='p'?d.getFullYear()+'-'+p2(d.getMonth()+1):v==='y'?t.slice(0,4):'',In=x=>String(x||'').startsWith(pre),rec=A.rec.filter(r=>In(r.date)),inv=A.inv.filter(i=>In(i.d)),quo=A.quo.filter(q=>In(q.d)),s=(l,f)=>l.reduce((a,x)=>a+f(x),0);
+  $('acr').textContent='Rs. '+money(s(rec,r=>r.amt));$('acn').textContent='Receipts '+rec.length+'කින් ලැබුණු මුදල';const by={};for(const r of rec)by[r.meth]=(by[r.meth]||0)+r.amt;
+  $('acs').innerHTML=(Object.keys(by).length>1?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,x])=>sumR(k,x)).join(''):'')+sumR('Invoices '+inv.length+'ක එකතුව',s(inv,i=>i.t))+sumR('Quotations '+quo.length+'ක එකතුව',s(quo,q=>q.t))+sumR('Invoice වලින් තව ලැබෙන්න (සියල්ල)',s([...A.C.values()],c=>c.due),1);
+  const M=[];for(let i=5;i>=0;i--){const q=new Date;q.setDate(1);q.setMonth(q.getMonth()-i);const k=q.getFullYear()+'-'+p2(q.getMonth()+1);M.push([k,s(A.rec.filter(r=>r.date.startsWith(k)),r=>r.amt)])}const top=Math.max(1,...M.map(x=>x[1])),sh=c=>{const n=c/100;return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e3?Math.round(n/1e3)+'k':Math.round(n)};
+  $('acb').innerHTML=M.map(([k,x])=>`<div><span>${x?sh(x):''}</span><i style="height:${Math.round(x/top*100)}px"></i><span>${+k.slice(5)}/${k.slice(2,4)}</span></div>`).join('');$('acb').setAttribute('role','img');$('acb').setAttribute('aria-label','මාස 6ක receipts එකතුව: '+M.map(([k,x])=>k+' Rs. '+money(x)).join(', '));
+  const a=localStorage.getItem('selesma-ledger-at-inv'),b=localStorage.getItem('selesma-ledger-at-quo'),dt=x=>x?new Date(x).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'තවම නැහැ';$('acnote').textContent='Invoices අලුත් වුණේ: '+dt(a)+'. Quotations: '+dt(b)+'. Office එකේ අලුත් ඒවා මෙතනට එන්නේ ඒ පිටු ඇරියට පස්සේ.'}
+function acList(){const q=key($('acq').value),all=custAll(),L=[...A.C].filter(([k,c])=>!q||key(c.name+' '+(all[k]?.tel||'')).includes(q)).sort((a,b)=>b[1].last.localeCompare(a[1].last)),n=q?40:15;
+  $('acl').innerHTML=L.slice(0,n).map(([k,c])=>`<button type="button" class="it" data-w="${esc(k)}"><b>${esc(c.name)}</b><span class="a">${money(c.got)}</span><span class="m">${c.due?'තව Rs. '+money(c.due):c.bill?'Invoices ගෙවලා ඉවරයි':c.job?'Quotation Rs. '+money(c.job):''}</span><span class="m a">ලැබුණු</span></button>`).join('')+(L.length>n?`<p class="m" style="padding:12px 0">තව ${L.length-n}ක් තියෙනවා. නම type කරලා සොයන්න.</p>`:'')||'<p class="m" style="padding:16px 0">කවුරුත් නැහැ.</p>'}
+const rowsOf=c=>[...c.quo.map(q=>({d:q.d,k:'Quotation '+q.n,s:q.s,t:q.t,q:1})),...c.inv.map(i=>({d:i.d,k:'Invoice '+i.n,s:i.m==='part'?'Part payment':'Final payment',t:i.t,b:1})),...c.inv.filter(i=>i.extra).map(i=>({d:i.d,k:'Payment, '+i.n,s:'Invoice marked as paid',t:i.extra,p:1})),...c.rec.map(r=>({d:r.date,k:'Receipt '+r.no,s:r.purp,t:r.amt,p:1,no:r.no}))].sort((a,b)=>a.d.localeCompare(b.d)||(a.p||0)-(b.p||0));
+function one(k){who=k;$('acpdf').textContent='ගිණුම PDF එකක් ලෙස Share කරන්න';stF=null;const c=A.C.get(k),i=custAll()[k]||{};$('acmain').hidden=true;$('acone').hidden=false;$('acname').textContent=c.name;$('actel').textContent=[custTown(i),i.tel].filter(Boolean).join(', ');
+  $('acsum').innerHTML=(c.job?sumR('Quotation මුදල',c.job):'')+(c.bill?sumR('Invoices එකතුව',c.bill):'')+sumR('ලැබුණු මුදල',c.got)+(c.bill?sumR('Invoice වලින් තව ගෙවන්න',c.due,1):'')+(c.job?sumR('මුළු quotation එකෙන් තව ඉතුරු',Math.max(0,c.job-c.got),!c.bill):'');
+  $('actx').innerHTML=rowsOf(c).reverse().map(x=>`<${x.no?'button type="button"':'div'} class="it"${x.no?` data-n="${esc(x.no)}"`:''}><b>${esc(x.k)}</b><span class="a">${x.p?'+ ':''}${money(x.t)}</span><span class="m">${esc([dmy(x.d),x.s].filter(Boolean).join(', '))}</span><span class="m a">${x.p?'ලැබුණු':x.b?'Invoice':''}</span></${x.no?'button':'div'}>`).join('')}
+$('acp').onchange=period;$('acq').oninput=acList;$('acl').onclick=e=>{const b=e.target.closest('[data-w]');if(b){one(b.dataset.w);scrollTo(0,0)}};$('acback').onclick=()=>{who='';acc();scrollTo(0,0)};$('actx').onclick=e=>{const b=e.target.closest('[data-n]');if(b)view(b.dataset.n)};
+$('acnew').onclick=()=>{const c=A.C.get(who),i=custAll()[who]||{};blank();$('name').value=c.name;$('town').value=custTown(i);$('tel').value=i.tel||'';const o=c.inv.filter(x=>x.s!=='paid').at(-1);if(o)$('proj').value=o.n;who='';hist();show('new')};
+// Statement for the customer: A4, 300 dpi, black header like the receipts
+async function statement(c,i){const w=1240,h=1754,Z=2,L=84,E=w-84,rows=rowsOf(c).filter(r=>!r.q),lg=await pic(LOGO),all=c.name+co.addr;await Promise.race([Promise.all([400,600,700].flatMap(q=>[document.fonts.load(q+' 40px "Hanken Grotesk"',all),document.fonts.load(q+' 40px "Noto Sans Sinhala"',all)])).catch(()=>{}),new Promise(q=>setTimeout(q,slowFont?150:3000))]);
+  const pages=[],FIRST=15,NEXT=21;let at=0,run=0;do{const p0=!pages.length,cv=document.createElement('canvas');cv.width=w*Z;cv.height=h*Z;const x=cv.getContext('2d');x.scale(Z,Z);x.imageSmoothingQuality='high';
+    const T=(s,X,Y,z,b=400,al='left',col=INK)=>{x.font=b+' '+z+'px '+FF;x.textAlign=al;x.fillStyle=col;x.fillText(s,X,Y)},fit=(s,z,b,m)=>{do{x.font=b+' '+z+'px '+FF}while(x.measureText(s).width>m&&--z>14);return z},box=(X,Y,a,b,col)=>{x.fillStyle=col;x.fillRect(X,Y,a,b)};
+    box(0,0,w,h,'#fff');box(0,0,w,p0?210:110,'#000');box(0,p0?210:110,w,5,GOLD);if(lg){const k=(p0?170:80)/lg.height;x.drawImage(lg,L-8,p0?20:15,lg.width*k,lg.height*k)}
+    T('Customer Statement',E,p0?104:68,p0?46:30,600,'right','#fff');if(p0)T(dmy(today()),E,156,28,400,'right','#d6d6d0');let y=p0?282:180;
+    if(p0){T('Customer',L,y,24,400,'left',MUT);T(c.name,L,y+48,fit(c.name,40,700,E-L),700);const s=[custTown(i),i.tel].filter(Boolean).join('    ');if(s)T(s,L,y+90,26);y+=128;
+      const B=[['Total invoiced',c.bill],['Total received',c.got],[c.got>c.bill&&c.bill?'Paid in advance':'Balance due',c.bill?Math.abs(c.bill-c.got):0]],bw=(E-L-40)/3;B.forEach(([k,v],n)=>{const X=L+n*(bw+20);box(X,y,bw,130,n===2?'#000':'#f4f4f1');T(k,X+24,y+44,24,400,'left',n===2?'#d6d6d0':MUT);const t='Rs. '+money(v);T(t,X+24,y+96,fit(t,36,700,bw-48),700,'left',n===2?'#fff':INK)});y+=190}
+    box(L,y-36,E-L,52,'#f4f4f1');T('Date',L+16,y,24,600);T('Details',L+180,y,24,600);T('Invoiced',E-388,y,24,600,'right');T('Received',E-202,y,24,600,'right');T('Balance',E-16,y,24,600,'right');y+=60;
+    for(const r of rows.slice(at,at+(p0?FIRST:NEXT))){run+=(r.b?1:-1)*r.t;T(dmy(r.d),L+16,y,24);T(r.k,L+180,y,fit(r.k,24,600,370),600);{let q=r.s||'';x.font='400 21px '+FF;if(x.measureText(q).width>370){while(x.measureText(q+'…').width>370)q=q.slice(0,-1);q=q.trimEnd()+'…'}T(q,L+180,y+27,21,400,'left',MUT)}T(r.b?money(r.t):'',E-388,y,24,400,'right');T(r.p?money(r.t):'',E-202,y,24,400,'right');T((run<0?'-':'')+money(Math.abs(run)),E-16,y,24,600,'right');x.fillStyle='#d8d8d4';x.fillRect(L,y+42,E-L,1.5);y+=76}
+    at+=p0?FIRST:NEXT;pages.push(cv);if(at>=rows.length)T('This statement shows invoices and payments recorded up to '+dmy(today())+'. Please tell us if anything looks different.',L,Math.min(y+20,1610),fit('This statement shows invoices and payments recorded up to '+dmy(today())+'. Please tell us if anything looks different.',23,400,E-L),400,'left','#55554f');
+    box(0,1640,w,114,'#000');T(co.name,w/2,1684,28,700,'center','#fff');const ft=[co.addr,co.tel,co.mail].filter(Boolean).join('    ');T(ft,w/2,1724,fit(ft,23,400,E-L),400,'center','#d6d6d0')
+  }while(at<rows.length);if(pages.length>1)pages.forEach((p,n)=>{const x=p.getContext('2d');x.font='400 22px '+FF;x.fillStyle=MUT;x.textAlign='right';x.fillText('Page '+(n+1)+' of '+pages.length,E,1628)});
+  const b=await pdfOf(pages,595.28,841.89);pages.forEach(p=>p.width=1);return b}
+let stF=null;$('acpdf').onclick=async()=>{const c=A.C.get(who),b=$('acpdf');if(stF&&stF.w===who+today()+c.got+'|'+c.bill){share(stF.f);return}b.disabled=true;b.textContent='PDF එක හැදෙනවා…';try{const p=await statement(c,custAll()[who]||{}),n=('Statement '+c.name).replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').slice(0,70)+'.pdf';stF={w:who+today()+c.got+'|'+c.bill,f:new File([p],n,{type:'application/pdf'})};b.textContent='Share කරන්න';if(navigator.userActivation?.isActive)await share(stF.f)}catch(e){toast('PDF එක හැදුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.')}b.disabled=false;if(!stF)b.textContent='ගිණුම PDF එකක් ලෙස Share කරන්න'};
 
 // ===== Settings =====
 const px=$('pad').getContext('2d');
-async function fillSet(){reasonList();sealUi();custUi();designs($('dzset'),withSeal(SAMPLE()),co.dz||1);for(const k of SK)$('s-'+k).value=co[k]||'';sign=co.sign;inked=false;await media()}
+async function fillSet(){reasonList();sealUi();custUi();lockUi();designs($('dzset'),withSeal(SAMPLE()),co.dz||1);for(const k of SK)$('s-'+k).value=co[k]||'';sign=co.sign;inked=false;await media()}
 async function media(){px.clearRect(0,0,900,300);const i=await pic(sign);if(i&&!inked){const k=Math.min(860/i.width,280/i.height,1);px.drawImage(i,(900-i.width*k)/2,(300-i.height*k)/2,i.width*k,i.height*k)}}
 let last=null;const at=e=>{const b=$('pad').getBoundingClientRect();return[(e.clientX-b.left)*900/b.width,(e.clientY-b.top)*300/b.height]};
 $('pad').onpointerdown=e=>{$('pad').setPointerCapture(e.pointerId);last=at(e);inked=true;px.lineCap=px.lineJoin='round';px.lineWidth=7;px.strokeStyle='#14233f'};
@@ -429,14 +542,14 @@ function signCut(i){const k=Math.min(1,1100/Math.max(i.width,i.height)),w=Math.m
   if(ink<60||ink>w*h*.6)return'';const lo=(a)=>a.findIndex(n=>n>1),hi=(a)=>a.findLastIndex(n=>n>1),x0=Math.max(0,lo(col)-3),x1=Math.min(w-1,hi(col)+3),y0=Math.max(0,lo(row)-3),y1=Math.min(h-1,hi(row)+3);if(x1<=x0||y1<=y0)return'';
   const q=Math.min(1,900/(x1-x0+1)),o=document.createElement('canvas');o.width=Math.round((x1-x0+1)*q);o.height=Math.max(1,Math.round((y1-y0+1)*q));o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,0,0,o.width,o.height);return o.toDataURL('image/png')}
 function trim(){const d=px.getImageData(0,0,900,300).data;let a=900,b=300,c=-1,e=-1;for(let y=0;y<300;y++)for(let x=0;x<900;x++)if(d[(y*900+x)*4+3]>20){a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);e=Math.max(e,y)}if(c<0)return'';const o=document.createElement('canvas');o.width=c-a+1;o.height=e-b+1;o.getContext('2d').drawImage($('pad'),-a,-b);return o.toDataURL('image/png')}
-$('s-save').onclick=async()=>{if(!ready){toast('තවම දත්ත load වුණේ නැහැ.');return}if(busy)return;busy=true;$('s-save').disabled=true;const n={};for(const k of SK)n[k]=$('s-'+k).value.trim();n.pre=n.pre.replace(/[^A-Za-z0-9-]/g,'')||'RC-';n.start=String(parseInt(n.start,10)>0?parseInt(n.start,10):200);n.sign=inked?trim():sign;if(Array.isArray(co.purp))n.purp=co.purp;if(co.dz)n.dz=co.dz;try{await db.doc('settings/company').set(n);co={...DEF,...n};await fillSet();toast('Save වුණා')}catch(e){toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.')}busy=false;$('s-save').disabled=false};
+$('s-save').onclick=async()=>{if(!ready){toast('තවම දත්ත load වුණේ නැහැ.');return}if(busy)return;busy=true;$('s-save').disabled=true;const n={};for(const k of SK)n[k]=$('s-'+k).value.trim();n.pre=n.pre.replace(/[^A-Za-z0-9-]/g,'')||'RC-';n.start=String(parseInt(n.start,10)>0?parseInt(n.start,10):200);n.sign=inked?trim():sign;if(Array.isArray(co.purp))n.purp=co.purp;if(co.dz)n.dz=co.dz;if(co.last)n.last=co.last;try{await db.doc('settings/company').set(n);co={...DEF,...n};await fillSet();toast('Save වුණා')}catch(e){toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.')}busy=false;$('s-save').disabled=false};
 
 // ===== On-phone storage, used when the page runs on its own address =====
 const LS='selesma-receipts-v1',lget=()=>JSON.parse(localStorage.getItem(LS)||'{}');
 function localDb(){const subs=[],fire=()=>subs.forEach(f=>f()),put=o=>{localStorage.setItem(LS,JSON.stringify(o));fire()},sn=(p,o=lget())=>({id:p.split('/')[1],exists:p in o,data:()=>o[p]});addEventListener('storage',e=>{if(e.key===LS)fire()});navigator.storage?.persist?.().catch(()=>{});
   const sub=f=>{subs.push(f);f()};
-  return{doc:p=>({get:async()=>sn(p),set:async v=>{const o=lget();o[p]=v;put(o)},update:async v=>{const o=lget();o[p]={...o[p],...v};put(o)},onSnapshot:f=>sub(()=>f(sn(p)))}),collection:c=>({onSnapshot:f=>sub(()=>{const o=lget();f({docs:Object.keys(o).filter(k=>k.startsWith(c+'/')).map(k=>sn(k,o))})})})}}
-$('bk').onclick=()=>{if(!ready)return;const f=new File([JSON.stringify({app:'selesma-receipts',at:new Date().toISOString(),settings:co,receipts:[...R.values()],seal:sharedSeal(),customers:custAll()})],'Selesma receipts backup '+today()+'.json',{type:'application/json'});save(f.name,f)};
+  return{doc:p=>({get:async()=>sn(p),set:async v=>{const o=lget();o[p]=v;put(o)},del:async()=>{const o=lget();delete o[p];put(o)},update:async v=>{const o=lget();o[p]={...o[p],...v};put(o)},onSnapshot:f=>sub(()=>f(sn(p)))}),collection:c=>({onSnapshot:f=>sub(()=>{const o=lget();f({docs:Object.keys(o).filter(k=>k.startsWith(c+'/')).map(k=>sn(k,o))})})})}}
+$('bk').onclick=()=>{if(!ready)return;const f=new File([JSON.stringify({app:'selesma-receipts',at:new Date().toISOString(),settings:co,receipts:[...R.values()],seal:sharedSeal(),customers:custAll(),unlock:SelLock.token()||undefined})],'Selesma receipts backup '+today()+'.json',{type:'application/json'});save(f.name,f)};
 $('rs').onclick=()=>$('rsf').click();
 $('rsf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready||busy)return;busy=true;let n=0,clash=0;try{const d=JSON.parse(await f.text());if(d.app!=='selesma-receipts'||!Array.isArray(d.receipts))throw 0;
   for(const r of d.receipts){if(!r||typeof r.no!=='string'||!/^[A-Za-z0-9-]+$/.test(r.no)||typeof r.name!=='string'||!(r.amt>0)||!/^\d{4}-\d\d-\d\d$/.test(r.date))continue;const o=R.get(r.no);if(o){if(o.at!==r.at)clash++;continue}await db.doc('receipts/'+r.no).set({...r,cid:r.cid||r.no+'-'+r.at});n++}
@@ -445,7 +558,7 @@ $('rsf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!
   fillSet();toast('Receipts '+n+'ක් එකතු වුණා.'+(clash?' එකම අංකය තියෙන වෙනස් receipts '+clash+'ක් ගත්තේ නැහැ.':''))}catch(x){toast(n?'Receipts '+n+'ක් විතරයි එකතු වුණේ. ආයෙත් උත්සාහ කරන්න.':'ඒ file එක හරි backup එකක් නෙවෙයි.')}busy=false};
 
 // ===== Start =====
-function show(t){tab=t;for(const s of['new','view','list','set'])$('p-'+s).hidden=s!==t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(t==='view'?'list':t)));scrollTo(0,0);if(t==='new'){recent();live()}if(t==='list')list();if(t==='set')fillSet()}
+function show(t){tab=t;for(const s of['new','view','list','acc','set'])$('p-'+s).hidden=s!==t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(t==='view'?'list':t)));scrollTo(0,0);if(t==='new'){recent();live()}if(t==='list'){picks=null;list()}if(t==='acc')acc();if(t==='set')fillSet()}
 document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(t){if(t==='new'&&edit)blank();show(t)}};
 const IDS=[...F,...SK.map(k=>'s-'+k)];
 const snap=()=>({tab,cur,edit,cid,day,stampSet,balSet,sig:$('sig').checked,seal:$('seal').checked,stamp:$('stamp').checked,f:Object.fromEntries(IDS.map(i=>[i,$(i).value]))});
@@ -460,7 +573,7 @@ async function start(d){blank();let back=null;if(d?.f){edit=d.edit||'';cur=d.cur
   const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
   use('downloads').then(v=>dl=v);local=!window.claude?.use;if(local){try{localStorage.setItem(LS+'t','1');db=localDb()}catch(e){}}else db=await use('db');$('where').textContent=local?'Receipts තියෙන්නේ මේ ෆෝන් එකේ app එක ඇතුළේ විතරයි. ෆෝන් එක මාරු කරන්න කලින් backup එකක් ගන්න.':'Receipts ඔබේ Claude account එකේ save වෙනවා.';
   if(!db){$('state').textContent='දත්ත ගබඩාව මෙතන වැඩ කරන්නේ නැහැ. Claude app එකෙන් sign in වෙලා අරින්න.';return}
-  let g1=0,g2=0;const ok=()=>{if(g1&&g2&&!ready){ready=true;clearTimeout(slow);$('state').hidden=true;if(back?.tab==='view'&&R.has(cur))view(cur)}if(tab==='new'){recent();drop(0);live()}if(tab==='list')list()};
+  let g1=0,g2=0;const ok=()=>{if(g1&&g2&&!ready){ready=true;clearTimeout(slow);$('state').hidden=true;if(back?.tab==='view'&&R.has(cur))view(cur)}if(tab==='new'){recent();drop(0);live()}if(tab==='list')list();if(tab==='acc')acc()};
   const bad=()=>{if(!ready)$('state').textContent='දත්ත load වුණේ නැහැ. පිටුව වහලා ආයෙත් අරින්න.'};
   db.doc('settings/company').onSnapshot(s=>{co={...DEF,...(s.exists?s.data():{})};chips();if(!s.metadata?.fromCache)g1=1;if(tab==='set'&&!ready&&!back)fillSet();ok()},bad);
   db.collection('receipts').onSnapshot(s=>{R=new Map(s.docs.map(x=>[x.id,x.data()]));custAdd([...R.values()].map(r=>({name:r.name,tel:r.tel,town:r.town,proj:r.proj,at:r.edited||r.at})));if(!s.metadata?.fromCache)g2=1;ok()},bad)}

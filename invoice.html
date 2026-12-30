@@ -2,7 +2,50 @@
 <html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Invoices · SELESMA DESIGN STUDIO (PVT) LTD</title>
+  <style>html.lk{background:#000}html.lk body>*:not(#splash){visibility:hidden!important}
+#lock{position:fixed;inset:0;z-index:98;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;font:16px/1.5 "Hanken Grotesk","Noto Sans Sinhala",system-ui,sans-serif;text-align:center}
+#lock p{margin:0;min-height:24px}#lock .d{display:flex;gap:18px}#lock .d i{width:16px;height:16px;border-radius:50%;border:2px solid #f1c22a}#lock .d i.on{background:#f1c22a}
+#lock .k{display:grid;grid-template-columns:repeat(3,76px);gap:12px}#lock button{font:inherit;color:#fff;background:#1d1d1b;border:0;border-radius:50%;width:76px;height:76px;font-size:26px;font-weight:600;cursor:pointer;padding:0}#lock button:active{background:#44443f}#lock button.t{background:none;font-size:14px;font-weight:500;line-height:1.25}#lock button.w{width:auto;height:auto;min-height:46px;border-radius:8px;padding:8px 16px;font-size:15px;font-weight:500;background:none;color:#d6d6d0}#lock :focus-visible{outline:3px solid #f1c22a;outline-offset:2px}#lock button:disabled{opacity:.35}</style>
+<script>
+/* ===== App lock: a 4-digit PIN, or the phone's own fingerprint. It hides the app from other people who hold the phone ===== */
+window.SelLock=(()=>{
+const K='selesma-lock-v1',S='selesma-lock-ok',LS=window.localStorage,SS=window.sessionStorage,AWAY=5*60000;
+const rd=()=>{try{return JSON.parse(LS.getItem(K)||'null')}catch(e){return null}},wr=v=>LS.setItem(K,JSON.stringify(v));
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''),un=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const hash=async(pin,salt)=>hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(salt),iterations:120000},await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']),256));
+const fresh=()=>{try{const v=JSON.parse(SS.getItem(S)||'null');return !!v&&(!v.h||Date.now()-v.h<AWAY)}catch(e){return false}},ok=()=>{try{SS.setItem(S,'{}')}catch(e){}};
+let el=null,pin='',busy=false,done=null,isAsk=false;
+const msg=t=>{const p=el&&el.querySelector('.m');if(p)p.textContent=t};
+const dots=()=>el&&el.querySelectorAll('.d i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
+function open(){document.documentElement.classList.remove('lk');if(el)el.remove();el=null;pin='';const d=done;done=null;if(!isAsk)ok();if(d)d(true)}
+async function finger(quiet){const c=rd();if(!c||!c.c||busy)return;busy=true;
+  try{const r=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:un(c.c),transports:['internal']}],userVerification:'required',timeout:60000}});if(r&&new Uint8Array(r.response.authenticatorData)[32]&4){wr({...rd(),f:0,u:0});busy=false;open();return}}
+  catch(e){if(!quiet)msg('Fingerprint එක හරි ගියේ නැහැ. PIN එක දාන්න.')}busy=false}
+async function key(k){if(busy||!el)return;const c=rd();if(!c){open();return}
+  if(k==='x'){pin=pin.slice(0,-1);dots();return}if(pin.length>3)return;
+  const wait=(c.u||0)-Date.now();if(wait>0){msg('තත්පර '+Math.ceil(wait/1000)+'කින් ආයෙත් උත්සාහ කරන්න.');return}
+  pin+=k;dots();if(pin.length<4)return;busy=true;const good=await hash(pin,c.s)===c.h;busy=false;
+  if(good){wr({...c,f:0,u:0});open();return}
+  const f=(c.f||0)+1;wr({...c,f,u:f>=5?Date.now()+Math.min(300,30*2**(f-5))*1000:0});pin='';dots();msg(f>=5?'වැරදියි. ටිකක් ඉඳලා උත්සාහ කරන්න.':'PIN එක වැරදියි.')}
+function show(ask){if(el)return;isAsk=!!ask;pin='';const c=rd(),f=!!(c&&c.c);el=document.createElement('div');el.id='lock';el.setAttribute('role','dialog');el.setAttribute('aria-label','PIN');
+  el.innerHTML='<b style="font-size:20px;font-weight:600">'+(ask?'තහවුරු කරන්න PIN එක දාන්න':'PIN එක දාන්න')+'</b><div class="d" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="m" role="status"></p><div class="k">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" data-k="'+n+'">'+n+'</button>').join('')+(f?'<button type="button" class="t" data-a="f">Finger<br>print</button>':'<span></span>')+'<button type="button" data-k="0">0</button><button type="button" class="t" data-k="x" aria-label="මකන්න">⌫</button></div>'+(ask?'<button type="button" class="w" data-a="c">එපා</button>':'<button type="button" class="w" data-a="r">PIN එක අමතකද?</button>')+'<input type="file" accept=".json,application/json" hidden>';
+  document.documentElement.appendChild(el);const inp=el.querySelector('input');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)key(b.dataset.k);else if(b.dataset.a==='f')finger();else if(b.dataset.a==='c'){const d=done;done=null;el.remove();el=null;if(d)d(false)}else{msg('මේ phone එකෙන් ගත්ත Receipts backup file එක තෝරන්න.');setTimeout(()=>inp.click(),900)}};
+  inp.onchange=async()=>{try{const d=JSON.parse(await inp.files[0].text()),c=rd();if(d.app==='selesma-receipts'&&d.unlock&&d.unlock===c.t){LS.removeItem(K);open();return}}catch(e){}inp.value='';msg('ඒ file එකෙන් අරින්න බැහැ. PIN එක දැම්මට පස්සේ ගත්ත backup එකක් ඕන.')};
+  if(f)setTimeout(()=>{if(el&&!document.hidden)finger(true)},ask?50:(document.getElementById('splash')&&!document.getElementById('splash').hidden?2200:150))}
+addEventListener('keydown',e=>{if(!el)return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('x')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(!el&&SS.getItem(S)==='{}')SS.setItem(S,JSON.stringify({h:Date.now()}))}catch(e){}}else if(rd()&&!el){if(fresh())ok();else{document.documentElement.classList.add('lk');show()}}});
+addEventListener('pagehide',()=>{try{if(!el&&SS.getItem(S)==='{}')SS.setItem(S,JSON.stringify({h:Date.now()}))}catch(e){}});
+if(rd()){if(fresh())ok();else{document.documentElement.classList.add('lk');document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>show()):show()}}
+return{on:()=>!!rd(),finger:()=>!!(rd()||{}).c,token:()=>(rd()||{}).t||'',
+  ask:()=>new Promise(r=>{if(!rd())return r(true);done=r;show(true)}),
+  set:async p=>{const c=rd()||{},s=hex(rnd(16));wr({s,h:await hash(p,s),t:c.t||hex(rnd(16)),c:c.c||''});ok()},
+  off:()=>LS.removeItem(K),
+  can:async()=>{try{return !!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}},
+  addFinger:async()=>{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'SELESMA'},user:{id:rnd(16),name:'SELESMA app',displayName:'SELESMA app'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});wr({...rd(),c:hex(c.rawId)})},
+  dropFinger:()=>wr({...rd(),c:''})}})();
+</script>
+<title>Invoices · SELESMA DESIGN STUDIO (PVT) LTD</title>
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SELESMA"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="app-192.png"><link rel="apple-touch-icon" href="app-192.png">
 
   <!-- Tailwind CSS -->
@@ -4711,7 +4754,7 @@ showToast('Deleted here — Google Sheet will update on the next sync.', 'info')
           breakPoints.sort((x, y) => x - y);
         }
 
-        const SCALE = 2.4;
+        const SCALE = 3.125; // 300 dpi on A4
         const canvas = await html2canvas(clonedSheet, {
           scale: SCALE,
           useCORS: true,
@@ -5928,6 +5971,9 @@ function doPost(e) {
       try {
         custAdd(appState.history.filter(h => all === true || h.id !== appState.currentInvoice.id).map(h => ({ name: h.clientName, tel: h.clientPhone, addr: h.clientAddress, proj: h.invoiceNo, at: h.updatedAt })));
         const m = new Map(), due = {};
+        const lv = JSON.stringify(appState.history.filter(h => String(h.clientName || '').trim()).map(h => ({ n: h.invoiceNo || '', c: h.clientName, d: h.date || '', t: Math.round(calculateTotalsForInvoice(h).balanceDue * 100), s: h.status === 'paid' ? 'paid' : (h.status && h.status !== 'draft') || h.issuedAt || h.drivePdfUrl ? 'sent' : 'draft', m: h.mode })));
+        localStorage.setItem('selesma-ledger-at-inv', new Date().toISOString());
+        if (localStorage.getItem('selesma-ledger-inv-v1') !== lv) localStorage.setItem('selesma-ledger-inv-v1', lv);
         appState.history.forEach(h => {
           const n = String(h.clientName || '').trim(), no = String(h.invoiceNo || '').trim();
           if (n && !m.has(n.toLowerCase())) m.set(n.toLowerCase(), { name: n, tel: h.clientPhone || '', proj: no, town: String(h.clientAddress || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean).pop() || '' });
