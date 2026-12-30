@@ -475,7 +475,7 @@ table.items .r{text-align:right;white-space:nowrap}
    ===================================================================== */
 .topbar{background:#000000;border-bottom:0;padding:0}
 .sw-app{display:flex;width:100%;max-width:560px}
-.sw-app a{flex:1;color:#d8d8d4;text-decoration:none;text-align:center;font-weight:600;font-size:16px;padding:12px 2px 9px;border-bottom:4px solid transparent}
+.sw-app a{flex:1;color:#d8d8d4;text-decoration:none;text-align:center;font-weight:600;font-size:clamp(13.5px,3.9vw,16px);padding:12px 2px 9px;border-bottom:4px solid transparent}
 .sw-app a[aria-current]{color:#fff;border-color:#f1c22a}
 .topbar .actions{padding:8px 12px}
 .botbar{position:sticky;bottom:0;z-index:20;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d6d1c6}
@@ -551,7 +551,7 @@ table.items .r{text-align:right;white-space:nowrap}
 
   <!-- ================= TOP BAR ================= -->
   <header class="topbar">
-    <nav class="sw-app" aria-label="App"><a href="./">Receipts</a><a href="quote.html" aria-current="page">Quotations</a><a href="invoice.html">Invoices</a></nav>
+    <nav class="sw-app" aria-label="App"><a href="./">Receipts</a><a href="quote.html" aria-current="page">Quotations</a><a href="invoice.html">Invoices</a><a href="./#set">Settings</a></nav>
     <span id="dirty-dot" style="display:none"></span>
     <div class="actions">
       <button class="btn btn-ghost" onclick="createNewQuotation()">+ New</button>
@@ -865,7 +865,7 @@ table.items .r{text-align:right;white-space:nowrap}
           </div>
 
           <div class="box">
-            <div class="box-h"><h3>Company Details</h3></div>
+            <div class="box-h"><h3>Company Details</h3></div><p class="hint com-note">Company details, signature and bank account are shared by Receipts, Quotations and Invoices. <a href="./#set" style="font-weight:700;color:inherit">Change them in Settings</a></p>
             <div class="g2">
               <div class="f span2"><label>Company Name</label><input type="text" data-k="companyName" class="strong"></div>
               <div class="f span2"><label>Company Subtitle</label><input type="text" data-k="companySubtitle"></div>
@@ -880,7 +880,7 @@ table.items .r{text-align:right;white-space:nowrap}
         <!-- ===== TAB: SIGN & BANK ===== -->
         <section class="pane" id="pane-sign">
           <div class="box">
-            <div class="box-h"><h3>Director Signature</h3><button class="link-red" onclick="clearAsset('signatureData')">Clear</button></div>
+            <div class="box-h"><h3>Director Signature</h3><button class="link-red" id="sig-clear" onclick="clearAsset('signatureData')">Clear</button></div><p class="hint com-note">Company details, signature and bank account are shared by Receipts, Quotations and Invoices. <a href="./#set" style="font-weight:700;color:inherit">Change them in Settings</a></p>
             <input type="file" class="file" accept="image/*" data-asset="signatureData" data-max="900" data-strip="1">
             <div class="thumb" id="thumb-signatureData"></div>
             <p class="hint">The paper or white background is removed automatically. A clear photo on white paper is fine.</p>
@@ -964,7 +964,7 @@ table.items .r{text-align:right;white-space:nowrap}
           <span class="hint" style="margin-left:4px" title="Hold Ctrl and scroll the mouse wheel on the sheet">Ctrl + scroll = zoom</span>
         </div>
       </div>
-      <div class="warn" id="bank-warn">⚠ The bank details on this quotation are only the SAMPLE account (1000894521). Enter your real account: Sign/Bank tab → Bank Details.</div>
+      <div class="warn" id="bank-warn">⚠ The bank details on this quotation are only the SAMPLE account (1000894521). Enter your real account in Settings → Bank account.</div>
       <div class="warn" id="overflow-warn">⚠ This quotation is longer than one A4 page even at the smallest text size — the bottom is cut off. Shorten sub-items or terms, or hide the bank / tagline / payment boxes.</div>
       <div class="page-holder" id="page-holder">
         <div class="page" id="page" data-tpl="monolith">
@@ -1654,25 +1654,40 @@ function inkCut(i,crop){const[c,x]=inkCanvas(i,1100),w=c.width,h=c.height;
 const inkSeen=new Map();
 function inkGet(src){if(!/^data:image\/(png|jpe?g|webp)/.test(src||''))return Promise.resolve(src);let e=inkSeen.get(src);if(!e){e={v:src};e.p=new Promise(r=>{const i=new Image();i.onerror=()=>r(src);i.onload=()=>{try{if(inkNeed(i))e.v=inkCut(i,false)||src}catch(x){}r(e.v)};i.src=src});inkSeen.set(src,e)}return e.p}
 function inkSrc(src,again){if(!src)return src;const had=inkSeen.has(src),p=inkGet(src);if(!had)p.then(v=>{if(v!==src)again()});return inkSeen.has(src)?inkSeen.get(src).v:src}
-/* ===== WhatsApp messages sent together with the PDF (kept on this phone, edited in Receipts > Settings) ===== */
-const MSG_KEY='selesma-wa-v1',MSG_END='\n\nSELESMA DESIGN STUDIO (PVT) LTD\n070 370 0351',MSG_DEF={
-en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.'+MSG_END,
-quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.'+MSG_END,
-part:'Dear {name},\n\nYour part payment invoice is attached.\n\nOnce you have made the payment, please send us the slip on this number so we can continue with your project. Thank you.'+MSG_END,
-fin:'Dear {name},\n\nYour final payment invoice is attached.\n\nOnce you have made the payment, please send us the slip on this number.\n\nThank you for trusting us with your design. It was a pleasure working with you.'+MSG_END},
-si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.'+MSG_END,
-quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.'+MSG_END,
-part:'ආයුබෝවන් {name},\n\nඔබගේ කොටස් ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\nඔබගේ project එකේ වැඩ ඉදිරියට කරගෙන යාමට, ගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.'+MSG_END,
-fin:'ආයුබෝවන් {name},\n\nඔබගේ අවසාන ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න.\n\nඔබගේ නිවසේ සැලසුම අප වෙත භාර දීම ගැන ස්තූතියි.'+MSG_END}};
+/* ===== WhatsApp messages sent together with the PDF (kept on this phone, edited in Settings) ===== */
+const MSG_KEY='selesma-wa-v1',MSG_DEF={
+en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.',
+quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.',
+part:'Dear {name},\n\nYour part payment invoice is attached.\n\n{bank}\n\nOnce you have made the payment, please send us the slip on this number so we can continue with your project. Thank you.',
+fin:'Dear {name},\n\nYour final payment invoice is attached.\n\n{bank}\n\nOnce you have made the payment, please send us the slip on this number.\n\nThank you for trusting us with your design. It was a pleasure working with you.'},
+si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.',
+quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.',
+part:'ආයුබෝවන් {name},\n\nඔබගේ කොටස් ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\n{bank}\n\nඔබගේ project එකේ වැඩ ඉදිරියට කරගෙන යාමට, ගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.',
+fin:'ආයුබෝවන් {name},\n\nඔබගේ අවසාන ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\n{bank}\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න.\n\nඔබගේ නිවසේ සැලසුම අප වෙත භාර දීම ගැන ස්තූතියි.'}};
 function msgSet(){let s=null;try{s=JSON.parse(localStorage.getItem(MSG_KEY)||'null')}catch(e){}s=s&&typeof s==='object'?s:{};const o={lang:s.lang==='si'?'si':'en',off:{...s.off},txt:{en:{...s.txt?.en},si:{...s.txt?.si}}};
   /* earlier there was one invoice message: carry its words and its on/off to both */
   for(const m of[o.off,o.txt.en,o.txt.si])if('inv'in m){for(const k of['part','fin'])if(!(k in m))m[k]=typeof m.inv==='string'?m.inv.replace(/\{type\}/g,m===o.txt.si?(k==='fin'?'අවසාන ගෙවීමේ invoice එක':'කොටස් ගෙවීමේ invoice එක'):k==='fin'?'final payment invoice':'part payment invoice'):m.inv;delete m.inv}
+  /* the bank account was added later: put it into invoice messages that were already edited, once */
+  o.bk=1;if(!s.bk)for(const m of[o.txt.en,o.txt.si])for(const k of['part','fin'])if(typeof m[k]==='string'&&!m[k].includes('{bank}')){const e=comEnd(),t=m[k].trimEnd();m[k]=t.endsWith(e)?t.slice(0,-e.length)+'\n\n{bank}'+e:t+'\n\n{bank}'}
   return o}
 function msgSave(s){try{localStorage.setItem(MSG_KEY,JSON.stringify(s));return true}catch(e){return false}}
-function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:MSG_DEF[s.lang][k]}
+const msgDef=(k,l)=>MSG_DEF[l][k]+comEnd();
+function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:msgDef(k,s.lang)}
 /* '' when that message is switched off */
-function msgFor(k,name){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim();
-  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).trim()}
+function msgFor(k,name,bank){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim();
+  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).replace(/\{bank\}/g,()=>bank||'').replace(/\n{3,}/g,'\n\n').trim()}
+/* ===== Company details shared by Receipts, Quotations and Invoices (kept on this phone, edited in Settings).
+   They are laid over each page's own values when shown; the page's own saved values, and what goes to Google, stay as they are ===== */
+const COM_KEY='selesma-company-v1';let comRaw=null,comVal={};
+function comGet(){let r=null;try{r=localStorage.getItem(COM_KEY)}catch(e){}if(r!==comRaw){comRaw=r;try{comVal=JSON.parse(r||'{}')||{}}catch(e){comVal={}}}return comVal}
+function comView(o,map){const c=comGet(),v={...o};for(const k in map)if(typeof c[k]==='string')v[map[k]]=c[k];return v}
+function comEnd(){const c=comGet();return'\n\n'+(c.name||'SELESMA DESIGN STUDIO (PVT) LTD')+'\n'+(c.tel||'070 370 0351')}
+/* Bank account as text for a message; '' while only a sample number is there */
+function bankText(o){const n=String(o.bno||'').trim(),d=n.replace(/\D/g,'');if(d.length<6||/[^\d\s-]/.test(n)||d==='1000894521')return'';return['*Bank details*',o.bacc&&'Account name: '+o.bacc,(o.bname||o.bbranch)&&'Bank: '+[o.bname,o.bbranch].filter(Boolean).join(', '),'Account no: '+n].filter(Boolean).join('\n')}
+/* WhatsApp does not reliably keep words that are shared together with a PDF, so they go as their own message, straight after it */
+function msgAsk(text,num){document.getElementById('msgask')?.remove();if(!text)return;const w=document.createElement('div');w.id='msgask';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','msgaskt');w.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;font-size:16px;line-height:1.5';
+  w.innerHTML='<div style="background:#fff;color:#161615;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:22px 18px 24px;box-sizing:border-box"><b id="msgaskt" style="display:block;font-size:20px;line-height:1.35;font-weight:600">දැන් message එක යවන්න</b><p style="margin:6px 0 12px;color:#55554f"></p><div data-x style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3ef;border-radius:10px;padding:12px 14px;max-height:36vh;overflow:auto;margin-bottom:16px"></div><a target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#157a3c;color:#fff;font-weight:600;font-size:18px;padding:15px;border-radius:10px">Message එක යවන්න</a><button type="button" style="display:block;width:100%;margin-top:10px;padding:13px;background:none;border:1px solid #8a8a83;border-radius:10px;font:inherit;color:inherit;cursor:pointer">දැන් එපා</button></div>';
+  w.querySelector('p').textContent=num?'PDF එක යැව්වට පස්සේ මේක ඔබන්න. ඒ customer ගේ chat එකම ඇරෙනවා.':'PDF එක යැව්වට පස්සේ මේක ඔබලා, ඒ customer වම තෝරන්න.';w.querySelector('[data-x]').textContent=text;const a=w.querySelector('a');a.href='https://wa.me/'+num+'?text='+encodeURIComponent(text);a.onclick=()=>setTimeout(()=>w.remove(),300);w.querySelector('button').onclick=()=>w.remove();w.onclick=e=>{if(e.target===w)w.remove()};document.body.append(w)}
 /* ===== One round seal for Receipts, Quotations and Invoices (kept on this phone) ===== */
 const SEAL_KEY='selesma-seal-v1';
 function sharedSeal(){try{return JSON.parse(localStorage.getItem(SEAL_KEY)||'null')}catch(e){return null}}
@@ -1686,9 +1701,17 @@ function sealData() {
   return (s && s.data) || own || '';
 }
 function toggleSeal(on) { saveSeal({ quo: on, ...(sharedSeal() ? {} : { data: '' }) }); renderPage(); }
-addEventListener('pageshow', e => { if (e.persisted) { renderThumbs(); renderPage(); } });
+addEventListener('pageshow', e => { if (e.persisted) { comLock(); renderThumbs(); renderPage(); } });
+/* The shared company details over this page's own */
+const COM_MAP = { name: 'companyName', reg: 'regNo', tel: 'hotline', web: 'website', addr: 'companyAddress', by: 'signatoryName', title: 'signatoryRole', bname: 'bankName', bbranch: 'bankBranch', bacc: 'bankAccName', bno: 'bankAccNo' };
+function coView() { const v = comView(appState, COM_MAP), c = comGet(); if (typeof c.sign === 'string') v.signatureData = c.sq === false ? '' : c.sign; return v; }
+function comLock() {
+  const c = comGet(), v = coView();
+  for (const k in COM_MAP) { const el = document.querySelector(`[data-k="${COM_MAP[k]}"]`), on = typeof c[k] === 'string'; if (el) { el.disabled = on; if (on) el.value = v[COM_MAP[k]]; } }
+  const own = typeof c.sign !== 'string'; document.querySelector('[data-asset=signatureData]').hidden = !own; $('sig-clear').hidden = !own;
+}
 function assetUrl(k) {
-  let d = k === 'roundSealData' ? sealData() : appState[k];
+  let d = k === 'roundSealData' ? sealData() : k === 'signatureData' ? coView().signatureData : appState[k];
   if (/^(signature|roundSeal|commonSeal)Data$/.test(k)) d = inkSrc(d, () => { renderThumbs(); renderPage(); });
   if (!d) return '';
   if (useRawDataUrls) return d;
@@ -1706,7 +1729,7 @@ function assetUrl(k) {
    4. A4 PAGE RENDERER
    ========================================================================= */
 function companyInitial() {
-  const n = (appState.companyName || 'S').trim();
+  const n = (coView().companyName || 'S').trim();
   return (n[0] || 'S').toUpperCase() + '.';
 }
 
@@ -1716,7 +1739,7 @@ function titleBlock(cls = '') {
 }
 
 function headerHtml() {
-  const s = appState;
+  const s = coView();
   const place = s.titlePlacement || 'auto';
   const titleInHeader = place === 'auto';
   // Free title: keep an invisible copy in the header so nothing below moves up under it
@@ -1755,7 +1778,7 @@ function headerHtml() {
 }
 
 function renderPage() {
-  const s = appState;
+  const s = coView();
   const page = $('page');
   const frame = $('frame');
   const font = FONTS.find(f => f.id === s.font) || FONTS[0];
@@ -2321,6 +2344,7 @@ function syncForm() {
     else if (k === 'projectSqft' && !Number(appState[k])) el.value = '';   // show the "e.g. 2200" hint instead of 0
     else el.value = appState[k] ?? '';
   });
+  comLock();
   updateOutputs();
   updateModeVisibility();
   renderChoosers();
@@ -2375,7 +2399,7 @@ function renderThumbs() {
     const el = $('thumb-' + k);
     if (!el) return;
     if (k === 'roundSealData') $('seal-on').checked = sealOn();
-    el.innerHTML = (k === 'roundSealData' ? sealData() : appState[k]) ? `<img src="${assetUrl(k)}" alt=""><span>Uploaded ✓</span>` : `<span>No image yet</span>`;
+    el.innerHTML = (k === 'roundSealData' ? sealData() : k === 'signatureData' ? coView().signatureData : appState[k]) ? `<img src="${assetUrl(k)}" alt=""><span>Uploaded ✓</span>` : `<span>No image yet</span>`;
   });
 }
 
@@ -3336,7 +3360,7 @@ async function generatePdf(output) {
   const { PDFDocument } = PDFLib;
   const doc = await PDFDocument.create();
   doc.setTitle(`${appState.heroTitle || 'Quotation'} ${appState.quoteNo || ''}`.trim());
-  doc.setAuthor(appState.companyName || '');
+  doc.setAuthor(coView().companyName || '');
   doc.setSubject(appState.projectTitle || '');
   doc.setCreator('Selesma Quotation Studio');
   const jpgUrl = canvas.toDataURL('image/jpeg', 0.94);
@@ -3405,7 +3429,7 @@ function waPhoneNumber() {
 function buildWaMessage(withNote) {
   const T = calcTotals();
   const L = [
-    `*${(appState.heroTitle || 'QUOTATION').toUpperCase()} — ${appState.companyName}*`,
+    `*${(appState.heroTitle || 'QUOTATION').toUpperCase()} — ${coView().companyName}*`,
     `Quote No: *${appState.quoteNo}*`,
     appState.clientName ? `Client: *${appState.clientName}*` : '',
     appState.projectTitle ? `Project: ${appState.projectTitle}` : '',
@@ -3417,7 +3441,7 @@ function buildWaMessage(withNote) {
     appState.items.forEach((it, i) => L.push(`${padNo(i + 1)}. ${it.title} — ${formatLkr(itemAmount(it))}`));
   }
   if (withNote) L.push('', '📎 Detailed A4 quotation PDF attached.');
-  L.push('', [appState.hotline, appState.website].filter(Boolean).join(' | '));
+  L.push('', [coView().hotline, coView().website].filter(Boolean).join(' | '));
   return L.join('\n').trim();
 }
 function pdfMessage() { const m = msgFor('quo', appState.clientName); return m && appState.waIncludeItems ? buildWaMessage(false) : m; }
@@ -3434,7 +3458,7 @@ function closeWaModal() { $('wa-modal').classList.remove('on'); waPending = null
 $('wa-send-btn') && ($('wa-send-btn').onclick = async () => {
   if (!waPending) return;
   const { file, text } = waPending;
-  try { await navigator.share({ files: [file], ...(text ? { text } : {}), title: file.name }); closeWaModal(); showToast('Shared ✓ — choose the client chat in WhatsApp.'); }
+  try { await navigator.share({ files: [file] }); closeWaModal(); msgAsk(text, waPhoneNumber()); }
   catch (e) {
     closeWaModal();
     if (e && e.name === 'AbortError') return;
@@ -3458,7 +3482,7 @@ async function shareWhatsApp() {
     syncPdfToGoogleDrive({ skipAutosave: true, quiet: true, blob }); // Share also saves the PDF to Google Drive
     if (native) {
       const text = pdfMessage();
-      try { await navigator.share({ files: [file], ...(text ? { text } : {}), title: name }); showToast('Shared ✓ — choose the client chat in WhatsApp.'); }
+      try { await navigator.share({ files: [file] }); msgAsk(text, waPhoneNumber()); }
       catch (e) {
         if (e && e.name === 'AbortError') return;
         waPending = { file, text };            // phone needs one more tap

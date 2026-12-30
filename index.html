@@ -90,13 +90,13 @@ const off=()=>sp.hidden=true;if(seen)off();else{sp.onclick=off;setTimeout(off,ma
 header{background:#000;color:#fff;position:sticky;top:0;z-index:5}
 .hi{max-width:1100px;margin:auto;padding:8px 12px 0;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between}
 h1{font-size:19px;margin:0;font-weight:600}
-.swa{display:flex;flex:1 1 260px;max-width:560px}.swa a{flex:1;color:#d8d8d4;text-decoration:none;text-align:center;font-weight:600;font-size:16px;padding:4px 2px 6px;border-bottom:4px solid transparent}.swa a[aria-current]{color:#fff;border-color:#f1c22a}
+.swa{display:flex;flex:1 1 260px;max-width:560px}.swa a{flex:1;color:#d8d8d4;text-decoration:none;text-align:center;font-weight:600;font-size:clamp(13.5px,3.9vw,16px);padding:4px 2px 6px;border-bottom:4px solid transparent}.swa a[aria-current]{color:#fff;border-color:#f1c22a}
 nav{display:flex;flex:1 1 300px;max-width:460px}
 nav button{flex:1 1 auto;font-size:15px;background:none;color:#d8d8d4;border:0;border-bottom:4px solid transparent;border-radius:0;padding:6px 4px}
 nav [aria-current=true]{color:#fff;border-color:#fff}
 main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 </style>
-<header><div class="hi"><div class="swa"><a href="./" aria-current="page">Receipts</a><a href="quote.html">Quotations</a><a href="invoice.html">Invoices</a></div><nav aria-label="Menu"><button data-t="new">අලුත් එකක්</button><button data-t="list">ලැයිස්තුව</button><button data-t="acc">ගිණුම්</button><button data-t="set">සැකසුම්</button></nav></div></header>
+<header><div class="hi"><div class="swa"><a href="./" id="tr" aria-current="page">Receipts</a><a href="quote.html">Quotations</a><a href="invoice.html">Invoices</a><a href="#set" id="ts">Settings</a></div><nav aria-label="Menu"><button data-t="new">අලුත් එකක්</button><button data-t="list">ලැයිස්තුව</button><button data-t="acc">ගිණුම්</button><button data-t="set">පොදු</button><button data-t="rset">Receipts</button></nav></div></header>
 <main>
 <p id="state" class="m" role="status">Load වෙනවා…</p>
 <style>
@@ -147,35 +147,41 @@ main{max-width:1100px;margin:auto;padding:20px 16px 60px}
 <h2>Customer ගිණුම්</h2><input id="acq" type="search" placeholder="නම හෝ අංකය සොයන්න" aria-label="Customer කෙනෙක් සොයන්න"><div id="acl"></div><p class="m" id="acnote" style="margin-top:14px"></p></div>
 <div id="acone" hidden><button type="button" id="acback">← ගිණුම්</button><h2 id="acname" style="margin-top:16px"></h2><p class="m" id="actel"></p><div id="acsum" style="margin-top:12px"></div><div class="acts"><button type="button" class="y w" id="acpdf">ගිණුම PDF එකක් ලෙස Share කරන්න</button><button type="button" class="w" id="acnew">මේ customer ට අලුත් receipt එකක්</button></div><h2 style="margin-top:24px">විස්තර</h2><div id="actx"></div></div></section>
 
-<section id="p-set" hidden><button type="button" id="inst" class="y" style="width:100%;max-width:620px;margin-bottom:22px" hidden>App එක home screen එකට දාන්න</button><h2>Receipt එකේ design එක</h2>
-<p class="m">මෙතන තෝරන design එකෙන් තමයි අලුත් receipts ඔක්කොම හැදෙන්නේ. කලින් හදපු ඒවා වෙනස් වෙන්නේ නැහැ.</p>
-<div class="dz" id="dzset"></div>
-<h2 id="wmh" style="margin-top:30px">WhatsApp messages</h2>
-<div style="max-width:620px"><p class="m">PDF එක share කරනකොට මේ message එකත් එක්කම යනවා. {name} තියෙන තැනට customer ගේ නම ඉබේම එනවා. වෙනස් කරපු ගමන් save වෙනවා.</p>
-<label style="margin-top:12px">Messages වල භාෂාව<select id="wml"><option value="en">English</option><option value="si">සිංහල</option></select></label><div id="wms"></div></div>
-<h2 id="reas" style="margin-top:30px">මොකක් සඳහාද: හේතු ලැයිස්තුව</h2>
-<div style="max-width:620px"><div id="rl"></div><form id="rnew" class="rr" style="grid-template-columns:minmax(0,1fr) auto"><input id="rn2" placeholder="අලුත් හේතුවක්" aria-label="අලුත් හේතුවක්" autocomplete="off"><button class="y">Add කරන්න</button></form></div>
-<h2 style="margin-top:30px">Customers ලා (<span id="cun">0</span>)</h2>
-<div style="max-width:620px"><p class="m">Receipts, quotations, invoices තුනටම එකම ලැයිස්තුව. මෙතනින් අයින් කළාට save කරපු ඒවා මැකෙන්නේ නැහැ.</p><input id="cuq" type="search" placeholder="නම හෝ අංකය සොයන්න" aria-label="Customer කෙනෙක් සොයන්න" style="margin:10px 0"><div id="cul"></div></div>
-<h2 id="sealh" style="margin-top:30px">Company round seal එක</h2>
-<div style="max-width:620px"><p class="m">එක පාරක් දැම්මම receipts, quotations, invoices තුනටම එනවා. සුදු කොළයක ගහපු seal එකක පැහැදිලි photo එකක් වුණත් හරි.</p>
+<style>.st{max-width:620px;border-top:1px solid var(--line)}.st:last-child{border-bottom:1px solid var(--line)}.st summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;font-size:18px;font-weight:600;cursor:pointer;list-style:none}.st summary::-webkit-details-marker{display:none}.st summary::after{content:"";width:9px;height:9px;margin-right:6px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}.st[open] summary::after{transform:rotate(-135deg)}.stb{padding:2px 0 26px}</style>
+<section id="p-set" hidden><button type="button" id="inst" class="y" style="width:100%;max-width:620px;margin-bottom:22px" hidden>App එක home screen එකට දාන්න</button><p class="m" style="max-width:620px;margin-bottom:16px">මෙතන තියෙන දේවල් receipts, quotations, invoices තුනටම පොදුයි. එක පාරක් වෙනස් කළාම තුනේම වෙනස් වෙනවා.</p>
+<details class="st" name="st" id="st-co"><summary>Company විස්තර</summary><div class="stb"><div class="form"><label>ආයතනයේ නම<input id="s-name"></label><label>ලිපිනය<input id="s-addr"></label>
+<div class="two"><label>දුරකථන අංකය<input id="s-tel" type="tel"></label><label>Email<input id="s-mail" type="email"></label></div>
+<div class="two"><label>ලියාපදිංචි අංකය<input id="s-reg"></label><label>Website<input id="s-web"></label></div><button type="button" class="y ssave" style="width:100%">Save කරන්න</button></div></div></details>
+<details class="st" name="st" id="st-sign"><summary>අත්සන</summary><div class="stb"><div class="form"><div class="two"><label>අත්සන් කරන අයගේ නම<input id="s-by"></label><label>තනතුර<input id="s-title"></label></div>
+<div><p class="m">අත්සන: කොටුව ඇතුළේ ඇඟිල්ලෙන් අඳින්න, නැත්නම් image එකක් දාන්න</p><canvas id="pad" width="900" height="300" style="width:100%;max-width:450px;aspect-ratio:3;border:1px solid var(--mut);border-radius:8px;background:#fff;touch-action:none;display:block;margin-top:4px"></canvas></div>
+<div class="acts" style="margin:0"><button type="button" id="sup">අත්සනේ image එකක් දාන්න</button><button type="button" id="clr">අත්සන මකන්න</button><input type="file" id="sfile" accept="image/*" hidden></div>
+<div><label class="ck"><input type="checkbox" id="s-sq">Quotations වල අත්සන පෙන්වන්න</label><label class="ck"><input type="checkbox" id="s-si">Invoices වල අත්සන පෙන්වන්න</label></div><button type="button" class="y ssave" style="width:100%">Save කරන්න</button></div></div></details>
+<details class="st" name="st" id="sealh"><summary>Round seal එක</summary><div class="stb"><div style="max-width:620px"><p class="m">එක පාරක් දැම්මම receipts, quotations, invoices තුනටම එනවා. සුදු කොළයක ගහපු seal එකක පැහැදිලි photo එකක් වුණත් හරි.</p>
 <img id="sealimg" alt="Round seal එක" style="display:block;width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:10px" hidden>
 <div class="acts"><button type="button" id="sealup" class="y">Seal image එකක් දාන්න</button><button type="button" id="sealdel" class="bad" hidden>අයින් කරන්න</button></div><input type="file" id="sealf" accept="image/*" hidden>
 <div id="sealon" hidden><label class="ck"><input type="checkbox" data-s="rec">අලුත් receipts වල</label><label class="ck"><input type="checkbox" data-s="quo">Quotations වල</label><label class="ck"><input type="checkbox" data-s="inv">Invoices වල</label></div></div>
-<h2 style="margin-top:30px">Receipt එකේ තියෙන විස්තර</h2>
-<div class="form" style="max-width:620px">
-<label>ආයතනයේ නම<input id="s-name"></label><label>ලිපිනය<input id="s-addr"></label>
-<div class="two"><label>දුරකථන අංකය<input id="s-tel" type="tel"></label><label>Email<input id="s-mail" type="email"></label></div>
-<div class="two"><label>ලියාපදිංචි අංකය<input id="s-reg"></label><label>අත්සන් කරන අයගේ නම<input id="s-by"></label></div>
-<div class="two"><label>Receipt අංකයේ මුල් කොටස<input id="s-pre"></label><label>පටන් ගන්න අංකය<input id="s-start" inputmode="numeric"></label></div>
-<label>යට ස්තූති පේළිය<input id="s-foot"></label><label>Refund සටහන (එපා නම් හිස් කරන්න)<input id="s-refund"></label><label>යට සටහන (note)<textarea id="s-note" rows="4"></textarea></label>
-<div><p class="m">අත්සන: කොටුව ඇතුළේ ඇඟිල්ලෙන් අඳින්න, නැත්නම් image එකක් දාන්න</p><canvas id="pad" width="900" height="300" style="width:100%;max-width:450px;aspect-ratio:3;border:1px solid var(--mut);border-radius:8px;background:#fff;touch-action:none;display:block;margin-top:4px"></canvas></div>
-<div class="acts" style="margin:0"><button id="sup">අත්සනේ image එකක් දාන්න</button><button id="clr">අත්සන මකන්න</button><input type="file" id="sfile" accept="image/*" hidden><button class="y w" id="s-save">සැකසුම් save කරන්න</button></div>
-<div style="border-top:1px solid var(--line);padding-top:16px"><h2>App එකට PIN එකක්</h2><p class="m" id="lkst"></p>
+</div></details>
+<details class="st" name="st" id="st-bank"><summary>Bank account එක</summary><div class="stb"><div class="form"><p class="m">Quotations සහ invoices දෙකටම යනවා. හිස් කරලා තිබ්බොත් ඒ දෙකේ දැනට තියෙන bank විස්තර එහෙමම තියෙනවා.</p>
+<div class="two"><label>Bank එක<input id="s-bname" autocomplete="off"></label><label>Branch එක<input id="s-bbranch" autocomplete="off"></label></div><label>Account එකේ නම<input id="s-bacc" autocomplete="off"></label><label>Account අංකය<input id="s-bno" inputmode="numeric" autocomplete="off"></label><button type="button" class="y ssave" style="width:100%">Save කරන්න</button></div></div></details>
+<details class="st" name="st" id="wmh"><summary>WhatsApp messages</summary><div class="stb"><div style="max-width:620px"><p class="m">PDF එක යැව්ව ගමන් මේ message එක යවන්න කියලා පෙන්නනවා. {name} තියෙන තැනට customer ගේ නමත්, {bank} තියෙන තැනට bank account එකත් ඉබේම එනවා. වෙනස් කරපු ගමන් save වෙනවා.</p>
+<label style="margin-top:12px">Messages වල භාෂාව<select id="wml"><option value="en">English</option><option value="si">සිංහල</option></select></label><div id="wms"></div></div>
+</div></details>
+<details class="st" name="st" id="st-cu"><summary><span>Customers ලා (<span id="cun">0</span>)</span></summary><div class="stb"><div style="max-width:620px"><p class="m">Receipts, quotations, invoices තුනටම එකම ලැයිස්තුව. මෙතනින් අයින් කළාට save කරපු ඒවා මැකෙන්නේ නැහැ.</p><input id="cuq" type="search" placeholder="නම හෝ අංකය සොයන්න" aria-label="Customer කෙනෙක් සොයන්න" style="margin:10px 0"><div id="cul"></div></div>
+</div></details>
+<details class="st" name="st" id="st-pin"><summary>App එකට PIN එකක්</summary><div class="stb"><p class="m" id="lkst"></p>
 <form id="lkf" class="form" style="margin-top:10px"><div class="two"><label>අලුත් PIN එක (අංක 4)<input id="lk1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>ආයෙත් දාන්න<input id="lk2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label></div><button class="y" id="lkgo"></button></form>
-<div class="acts"><button type="button" id="lkfp" hidden></button><button type="button" id="lkoff" class="bad" hidden>PIN එක අයින් කරන්න</button></div></div>
-<div style="border-top:1px solid var(--line);padding-top:16px"><h2>Backup</h2><p class="m" id="where"></p><div class="acts"><button id="bk">Backup එකක් ගන්න</button><button id="rs">Backup එකක් දාන්න</button></div><input type="file" id="rsf" accept=".json,application/json" hidden></div>
-</div></section>
+<div class="acts"><button type="button" id="lkfp" hidden></button><button type="button" id="lkoff" class="bad" hidden>PIN එක අයින් කරන්න</button></div></div></details>
+<details class="st" name="st" id="st-bk"><summary>Backup</summary><div class="stb"><p class="m" id="where"></p><div class="acts"><button id="bk">Backup එකක් ගන්න</button><button id="rs">Backup එකක් දාන්න</button></div><input type="file" id="rsf" accept=".json,application/json" hidden></div></details>
+</section>
+
+<section id="p-rset" hidden><h2>Receipt එකේ design එක</h2>
+<p class="m">මෙතන තෝරන design එකෙන් තමයි අලුත් receipts ඔක්කොම හැදෙන්නේ. කලින් හදපු ඒවා වෙනස් වෙන්නේ නැහැ.</p>
+<div class="dz" id="dzset"></div>
+<h2 id="reas" style="margin-top:30px">මොකක් සඳහාද: හේතු ලැයිස්තුව</h2>
+<div style="max-width:620px"><div id="rl"></div><form id="rnew" class="rr" style="grid-template-columns:minmax(0,1fr) auto"><input id="rn2" placeholder="අලුත් හේතුවක්" aria-label="අලුත් හේතුවක්" autocomplete="off"><button class="y">Add කරන්න</button></form></div>
+<h2 style="margin-top:30px">Receipt එකේ අංකය සහ සටහන්</h2><div class="form" style="max-width:620px">
+<div class="two"><label>Receipt අංකයේ මුල් කොටස<input id="s-pre"></label><label>පටන් ගන්න අංකය<input id="s-start" inputmode="numeric"></label></div>
+<label>යට ස්තූති පේළිය<input id="s-foot"></label><label>Refund සටහන (එපා නම් හිස් කරන්න)<input id="s-refund"></label><label>යට සටහන (note)<textarea id="s-note" rows="4"></textarea></label><button type="button" class="y ssave" style="width:100%">Save කරන්න</button></div></section>
 </div></main>
 <div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;margin:auto;width:fit-content;background:#161615;color:#fff;border:1px solid #5f5f59;padding:12px 18px;border-radius:8px;z-index:9"></div>
 
@@ -185,7 +191,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const PURP=['Advance payment for house design','Second payment for house design','Final payment for house design','3D design payment','Detailed drawings payment','Structural drawings','Council approval service'];
 const DEF={name:'SELESMA DESIGN STUDIO (PVT) LTD',addr:'84/B, Malwatta Road, Hokandara South, Hokandara 10118',tel:'070 370 0351',mail:'info@selesma.lk',reg:'PV00285044',by:'',pre:'RC-',start:'200',foot:'Thank you for trusting us with your design.',note:'This receipt confirms that we have received the payment shown above. Please keep it safely for your records and mention the receipt number if you contact us about this payment.',refund:'Cash refunds are not allowed.',sign:''};
 const STAMP_OVER=2500000; // cents: suggest a stamp space above Rs. 25,000
-const FF='"Hanken Grotesk","Noto Sans Sinhala",sans-serif',F=['amt','name','town','purp','meth','date','ref','proj','bal','tel'],SK=['name','addr','tel','mail','reg','by','pre','start','foot','refund','note'];
+const FF='"Hanken Grotesk","Noto Sans Sinhala",sans-serif',F=['amt','name','town','purp','meth','date','ref','proj','bal','tel'],SK=['name','addr','tel','mail','reg','by','pre','start','foot','refund','note'],CK=['web','title','bname','bbranch','bacc','bno'],webOf=()=>{const w=comGet().web;return typeof w==='string'?w:'www.selesma.lk'};let cleared=false;
 let db=null,dl=null,ready=false,co={...DEF},R=new Map,tab='new',cur='',edit='',busy=false,stampSet=false,sign='',inked=false,balSet=false,local=false,cid='';const LOGO=document.getElementById('splogo').src;
 
 const p2=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date;return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -231,25 +237,40 @@ function inkCut(i,crop){const[c,x]=inkCanvas(i,1100),w=c.width,h=c.height;
 const inkSeen=new Map();
 function inkGet(src){if(!/^data:image\/(png|jpe?g|webp)/.test(src||''))return Promise.resolve(src);let e=inkSeen.get(src);if(!e){e={v:src};e.p=new Promise(r=>{const i=new Image();i.onerror=()=>r(src);i.onload=()=>{try{if(inkNeed(i))e.v=inkCut(i,false)||src}catch(x){}r(e.v)};i.src=src});inkSeen.set(src,e)}return e.p}
 function inkSrc(src,again){if(!src)return src;const had=inkSeen.has(src),p=inkGet(src);if(!had)p.then(v=>{if(v!==src)again()});return inkSeen.has(src)?inkSeen.get(src).v:src}
-/* ===== WhatsApp messages sent together with the PDF (kept on this phone, edited in Receipts > Settings) ===== */
-const MSG_KEY='selesma-wa-v1',MSG_END='\n\nSELESMA DESIGN STUDIO (PVT) LTD\n070 370 0351',MSG_DEF={
-en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.'+MSG_END,
-quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.'+MSG_END,
-part:'Dear {name},\n\nYour part payment invoice is attached.\n\nOnce you have made the payment, please send us the slip on this number so we can continue with your project. Thank you.'+MSG_END,
-fin:'Dear {name},\n\nYour final payment invoice is attached.\n\nOnce you have made the payment, please send us the slip on this number.\n\nThank you for trusting us with your design. It was a pleasure working with you.'+MSG_END},
-si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.'+MSG_END,
-quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.'+MSG_END,
-part:'ආයුබෝවන් {name},\n\nඔබගේ කොටස් ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\nඔබගේ project එකේ වැඩ ඉදිරියට කරගෙන යාමට, ගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.'+MSG_END,
-fin:'ආයුබෝවන් {name},\n\nඔබගේ අවසාන ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න.\n\nඔබගේ නිවසේ සැලසුම අප වෙත භාර දීම ගැන ස්තූතියි.'+MSG_END}};
+/* ===== WhatsApp messages sent together with the PDF (kept on this phone, edited in Settings) ===== */
+const MSG_KEY='selesma-wa-v1',MSG_DEF={
+en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.',
+quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.',
+part:'Dear {name},\n\nYour part payment invoice is attached.\n\n{bank}\n\nOnce you have made the payment, please send us the slip on this number so we can continue with your project. Thank you.',
+fin:'Dear {name},\n\nYour final payment invoice is attached.\n\n{bank}\n\nOnce you have made the payment, please send us the slip on this number.\n\nThank you for trusting us with your design. It was a pleasure working with you.'},
+si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.',
+quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.',
+part:'ආයුබෝවන් {name},\n\nඔබගේ කොටස් ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\n{bank}\n\nඔබගේ project එකේ වැඩ ඉදිරියට කරගෙන යාමට, ගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.',
+fin:'ආයුබෝවන් {name},\n\nඔබගේ අවසාන ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\n{bank}\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න.\n\nඔබගේ නිවසේ සැලසුම අප වෙත භාර දීම ගැන ස්තූතියි.'}};
 function msgSet(){let s=null;try{s=JSON.parse(localStorage.getItem(MSG_KEY)||'null')}catch(e){}s=s&&typeof s==='object'?s:{};const o={lang:s.lang==='si'?'si':'en',off:{...s.off},txt:{en:{...s.txt?.en},si:{...s.txt?.si}}};
   /* earlier there was one invoice message: carry its words and its on/off to both */
   for(const m of[o.off,o.txt.en,o.txt.si])if('inv'in m){for(const k of['part','fin'])if(!(k in m))m[k]=typeof m.inv==='string'?m.inv.replace(/\{type\}/g,m===o.txt.si?(k==='fin'?'අවසාන ගෙවීමේ invoice එක':'කොටස් ගෙවීමේ invoice එක'):k==='fin'?'final payment invoice':'part payment invoice'):m.inv;delete m.inv}
+  /* the bank account was added later: put it into invoice messages that were already edited, once */
+  o.bk=1;if(!s.bk)for(const m of[o.txt.en,o.txt.si])for(const k of['part','fin'])if(typeof m[k]==='string'&&!m[k].includes('{bank}')){const e=comEnd(),t=m[k].trimEnd();m[k]=t.endsWith(e)?t.slice(0,-e.length)+'\n\n{bank}'+e:t+'\n\n{bank}'}
   return o}
 function msgSave(s){try{localStorage.setItem(MSG_KEY,JSON.stringify(s));return true}catch(e){return false}}
-function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:MSG_DEF[s.lang][k]}
+const msgDef=(k,l)=>MSG_DEF[l][k]+comEnd();
+function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:msgDef(k,s.lang)}
 /* '' when that message is switched off */
-function msgFor(k,name){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim();
-  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).trim()}
+function msgFor(k,name,bank){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim();
+  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).replace(/\{bank\}/g,()=>bank||'').replace(/\n{3,}/g,'\n\n').trim()}
+/* ===== Company details shared by Receipts, Quotations and Invoices (kept on this phone, edited in Settings).
+   They are laid over each page's own values when shown; the page's own saved values, and what goes to Google, stay as they are ===== */
+const COM_KEY='selesma-company-v1';let comRaw=null,comVal={};
+function comGet(){let r=null;try{r=localStorage.getItem(COM_KEY)}catch(e){}if(r!==comRaw){comRaw=r;try{comVal=JSON.parse(r||'{}')||{}}catch(e){comVal={}}}return comVal}
+function comView(o,map){const c=comGet(),v={...o};for(const k in map)if(typeof c[k]==='string')v[map[k]]=c[k];return v}
+function comEnd(){const c=comGet();return'\n\n'+(c.name||'SELESMA DESIGN STUDIO (PVT) LTD')+'\n'+(c.tel||'070 370 0351')}
+/* Bank account as text for a message; '' while only a sample number is there */
+function bankText(o){const n=String(o.bno||'').trim(),d=n.replace(/\D/g,'');if(d.length<6||/[^\d\s-]/.test(n)||d==='1000894521')return'';return['*Bank details*',o.bacc&&'Account name: '+o.bacc,(o.bname||o.bbranch)&&'Bank: '+[o.bname,o.bbranch].filter(Boolean).join(', '),'Account no: '+n].filter(Boolean).join('\n')}
+/* WhatsApp does not reliably keep words that are shared together with a PDF, so they go as their own message, straight after it */
+function msgAsk(text,num){document.getElementById('msgask')?.remove();if(!text)return;const w=document.createElement('div');w.id='msgask';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','msgaskt');w.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;font-size:16px;line-height:1.5';
+  w.innerHTML='<div style="background:#fff;color:#161615;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:22px 18px 24px;box-sizing:border-box"><b id="msgaskt" style="display:block;font-size:20px;line-height:1.35;font-weight:600">දැන් message එක යවන්න</b><p style="margin:6px 0 12px;color:#55554f"></p><div data-x style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3ef;border-radius:10px;padding:12px 14px;max-height:36vh;overflow:auto;margin-bottom:16px"></div><a target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#157a3c;color:#fff;font-weight:600;font-size:18px;padding:15px;border-radius:10px">Message එක යවන්න</a><button type="button" style="display:block;width:100%;margin-top:10px;padding:13px;background:none;border:1px solid #8a8a83;border-radius:10px;font:inherit;color:inherit;cursor:pointer">දැන් එපා</button></div>';
+  w.querySelector('p').textContent=num?'PDF එක යැව්වට පස්සේ මේක ඔබන්න. ඒ customer ගේ chat එකම ඇරෙනවා.':'PDF එක යැව්වට පස්සේ මේක ඔබලා, ඒ customer වම තෝරන්න.';w.querySelector('[data-x]').textContent=text;const a=w.querySelector('a');a.href='https://wa.me/'+num+'?text='+encodeURIComponent(text);a.onclick=()=>setTimeout(()=>w.remove(),300);w.querySelector('button').onclick=()=>w.remove();w.onclick=e=>{if(e.target===w)w.remove()};document.body.append(w)}
 /* ===== One round seal for Receipts, Quotations and Invoices (kept on this phone) ===== */
 const SEAL_KEY='selesma-seal-v1';
 function sharedSeal(){try{return JSON.parse(localStorage.getItem(SEAL_KEY)||'null')}catch(e){return null}}
@@ -276,7 +297,7 @@ async function draw(r,z0=1){
   const line=(a,b,d,e,w=2,col='#d5dbe0')=>{x.lineWidth=w;x.strokeStyle=col;x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke()};
   const box=(X,Y,w,h,col,rad=0)=>{x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,rad):x.rect(X,Y,w,h);x.fill()};
   const dz=dzOf(r),title=r.meth==='Cash'?'Cash Receipt':'Payment Receipt',am='Rs. '+money(r.amt||0),how=r.meth+(r.ref&&r.meth!=='Cash'?', '+r.ref:''),due=r.bal==null?null:r.bal===0?'Nil. Paid in full':'Rs. '+money(r.bal);
-  const ct=[co.tel,co.mail,'www.selesma.lk',co.reg&&'Reg. No. '+co.reg].filter(Boolean).join('    '),nt=[r.meth==='Cheque'?'This receipt is valid once the cheque is realised.':'',r.refund,co.note].filter(Boolean).join(' ');
+  const ct=[co.tel,co.mail,webOf(),co.reg&&'Reg. No. '+co.reg].filter(Boolean).join('    '),nt=[r.meth==='Cheque'?'This receipt is valid once the cheque is realised.':'',r.refund,co.note].filter(Boolean).join(' ');
   const GR='#d8d8d4',LB='#f4f4f1',W1='#d6d6d0',wd=r.amt>0?words(r.amt):' ';
   const sign=(cx,b)=>{if(sg){const k=Math.min(400/sg.width,130/sg.height),w=sg.width*k,h=sg.height*k;x.drawImage(sg,cx-w/2,b-10-h,w,h)}
     line(cx-220,b,cx+220,b,2,'#8a8a83');const by=co.by||'Authorised signature';T(by,cx,b+36,fit(by,27,600,440),600,'center');if(co.by)T('Authorised signature',cx,b+68,23,400,'center',MUT)};
@@ -305,7 +326,7 @@ async function draw(r,z0=1){
     const P=540,m=56,pw=P-m*2,X=620;box(0,0,P,H,'#000');box(P,0,6,H,GOLD);if(lg){const k=(pw+16)/lg.width;x.drawImage(lg,m-8,64,pw+16,lg.height*k)}
     T(title,m,318,fit(title,48,600,pw),600,'left','#fff');T(r.no||'',m,370,33,500,'left',W1);T(dmy(r.date),m,416,33,400,'left',W1);line(m,462,m+90,462,4,GOLD);
     T('Amount received',m,534,27,400,'left',W1);T(am,m-2,606,fit(am,66,700,pw),700,'left','#fff');{const[q,z]=wrap(wd,27,400,pw,4);lines(q,m,660,z,z+10,400,'left',W1)}
-    {const[a,az]=wrap(co.addr,24,400,pw,2),c=[co.tel,co.mail,'www.selesma.lk',co.reg&&'Reg. No. '+co.reg].filter(Boolean);let Y=H-52-(a.length+c.length-1)*34;T(co.name,m,Y-42,fit(co.name,27,700,pw),700,'left','#fff');lines(a,m,Y,az,34,400,'left',W1);lines(c,m,Y+a.length*34,24,34,400,'left',W1)}
+    {const[a,az]=wrap(co.addr,24,400,pw,2),c=[co.tel,co.mail,webOf(),co.reg&&'Reg. No. '+co.reg].filter(Boolean);let Y=H-52-(a.length+c.length-1)*34;T(co.name,m,Y-42,fit(co.name,27,700,pw),700,'left','#fff');lines(a,m,Y,az,34,400,'left',W1);lines(c,m,Y+a.length*34,24,34,400,'left',W1)}
     y=124;T('Received from',X,y,27,400,'left',MUT);const[nl,nz]=wrap(r.name||' ',50,700,E-X,2);y+=62;lines(nl,X,y,nz,nz+8,700);y+=(nl.length-1)*(nz+8);if(r.town){y+=48;T(r.town,X,y,fit(r.town,32,400,E-X))}
     y+=44;const rows=[['Payment for',r.purp||'–',33,600,2],['Payment method',how,33,600,1],['Invoice No.',r.proj||'–',33,600,1]];if(due)rows.push(['Balance to be paid',due,36,700,1]);
     for(const[k,v,z,w,n]of rows){line(X,y,E,y,2,GR);y+=54;T(k,X,y,28,400,'left',MUT);const[q,f]=wrap(v,z,w,E-X-310,n);lines(q,X+310,y,f,f+8,w);y+=(q.length-1)*(f+8)+28}line(X,y,E,y,2,GR);
@@ -345,7 +366,7 @@ async function draw(r,z0=1){
     stamp(L,680);seal(1090,768,190);sign(E-220,786);thanks(L,902,E-L);
     x.lineWidth=4;x.strokeStyle=INK;x.strokeRect(40,40,W-80,H-80);box(40,1008,W-80,192,'#fff');box(40,1008,540,192,'#000');if(lg){const k=Math.min(480/lg.width,162/lg.height);x.drawImage(lg,310-lg.width*k/2,1104-lg.height*k/2,lg.width*k,lg.height*k)}
     line(40,1008,W-40,1008,4,INK);line(1150,1008,1150,1200,2.5,INK);line(1432,1008,1432,1200,2.5,INK);line(1150,1104,W-40,1104,2.5,INK);x.strokeRect(40,40,W-80,H-80);
-    T(co.name,608,1048,fit(co.name,27,700,520),700);{const[a,z]=wrap(co.addr,24,400,440,2),o=(a.length-2)*30;lines(a,608,1082,z,30,400,'left','#55554f');T([co.tel,co.mail].filter(Boolean).join('    '),608,1144+o,24,400,'left','#55554f');T(['www.selesma.lk',co.reg&&'Reg. No. '+co.reg].filter(Boolean).join('    '),608,1175+o,24,400,'left','#55554f')}
+    T(co.name,608,1048,fit(co.name,27,700,520),700);{const[a,z]=wrap(co.addr,24,400,440,2),o=(a.length-2)*30;lines(a,608,1082,z,30,400,'left','#55554f');T([co.tel,co.mail].filter(Boolean).join('    '),608,1144+o,24,400,'left','#55554f');T([webOf(),co.reg&&'Reg. No. '+co.reg].filter(Boolean).join('    '),608,1175+o,24,400,'left','#55554f')}
     [['Receipt No.',r.no||''],['Date',dmy(r.date)],['Invoice No.',r.proj||'–'],['Payment',r.meth]].forEach(([k,v],i)=>{const X=i%2?1450:1168,Y=1008+(i>1?96:0),mw=i%2?250:250;T(k,X,Y+34,23,400,'left',MUT);T(v,X,Y+74,fit(v,33,700,mw),700)});
   }else if(dz===7){ // centred, fine line pattern behind the amount like a certificate
     box(0,0,W,194,'#000');box(0,194,W,5,GOLD);if(lg){const k=166/lg.height;x.drawImage(lg,W/2-lg.width*k/2,14,lg.width*k,166)}
@@ -395,7 +416,7 @@ const reasons=()=>Array.isArray(co.purp)?co.purp:PURP;
 const saveCo=async p=>{if(!ready){toast('තවම දත්ත load වුණේ නැහැ.');return false}try{await db.doc('settings/company').update(p);co={...co,...p};return true}catch(e){toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.');return false}};
 function chips(){$('chips').innerHTML=reasons().map(p=>`<button type="button" data-p>${esc(p)}</button>`).join('')+'<button type="button" id="pedit">හේතු වෙනස් කරන්න</button>';canAdd()}
 function canAdd(){const v=key($('purp').value);$('padd').hidden=v.length<3||reasons().some(p=>key(p)===v)}
-$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pedit'){show('set');$('reas').scrollIntoView();scrollBy(0,-110);return}$('purp').value=b.textContent;canAdd();live()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pedit'){show('rset');$('reas').scrollIntoView();scrollBy(0,-110);return}$('purp').value=b.textContent;canAdd();live()};
 $('padd').onclick=async()=>{const v=$('purp').value.trim();if(await saveCo({purp:[...reasons(),v]})){chips();toast('ලැයිස්තුවට එකතු වුණා')}};
 $('purp').addEventListener('input',canAdd);
 function reasonList(focus){$('rl').innerHTML=reasons().map((p,i)=>`<div class="rr"><textarea rows="1" data-i="${i}" aria-label="හේතුව ${i+1}">${esc(p)}</textarea><button type="button" data-u="${i}" aria-label="උඩට ගන්න"${i?'':' disabled'}>↑</button><button type="button" data-x="${i}" class="bad" aria-label="මකන්න">✕</button></div>`).join('');if(focus!=null)$('rl').querySelector(`[data-i="${focus}"]`)?.focus()}
@@ -455,7 +476,7 @@ $('cul').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;if(!b.dat
 // ===== Round seal =====
 function sealNow(){return sharedSeal()?.data||''}
 function sealUi(){const s=sharedSeal(),on=!!s?.data;$('seall').hidden=!on;$('sealgo').hidden=on;$('sealimg').hidden=$('sealdel').hidden=$('sealon').hidden=!on;if(on)$('sealimg').src=s.data;else $('sealimg').removeAttribute('src');$('sealup').textContent=on?'වෙන image එකක්':'Seal image එකක් දාන්න';for(const i of $('sealon').querySelectorAll('input'))i.checked=!!s?.[i.dataset.s]}
-$('sealgo').onclick=()=>{show('set');$('sealh').scrollIntoView();scrollBy(0,-110)};
+$('sealgo').onclick=()=>{show('set');$('sealh').open=true;$('sealh').scrollIntoView();scrollBy(0,-110)};
 $('sealup').onclick=()=>$('sealf').click();
 $('sealf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),i=await pic(u);if(!i){URL.revokeObjectURL(u);toast('ඒ image එක අරින්න බැරි වුණා. JPG හෝ PNG එකක් දාන්න.');return}
   const d=await sealFit(inkCut(i,true)||u);URL.revokeObjectURL(u);if(!d||!saveSeal({data:d,gone:false})){toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.');return}$('seal').checked=!!sharedSeal().rec;sealUi();designs($('dzset'),withSeal(SAMPLE()),co.dz||1);toast('Seal එක save වුණා')};
@@ -478,7 +499,7 @@ function msgUi(){const s=msgSet();$('wml').value=s.lang;$('wms').innerHTML=MSGS.
 const msgKeep=s=>{const ok=msgSave(s);if(!ok)toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.');return ok};
 $('wml').onchange=e=>{const s=msgSet();s.lang=e.target.value;msgKeep(s);msgUi()};
 $('wms').onchange=e=>{const k=e.target.dataset.on;if(!k)return;const s=msgSet();if(e.target.checked)delete s.off[k];else s.off[k]=1;if(msgKeep(s))toast(e.target.checked?'Message එක on කළා':'Message එක off කළා');msgUi()};
-$('wms').oninput=e=>{const k=e.target.dataset.tx;if(!k)return;const s=msgSet(),v=e.target.value;if(v===MSG_DEF[s.lang][k])delete s.txt[s.lang][k];else s.txt[s.lang][k]=v;msgKeep(s);e.target.nextElementSibling.hidden=!(k in s.txt[s.lang])};
+$('wms').oninput=e=>{const k=e.target.dataset.tx;if(!k)return;const s=msgSet(),v=e.target.value;if(v===msgDef(k,s.lang))delete s.txt[s.lang][k];else s.txt[s.lang][k]=v;msgKeep(s);e.target.nextElementSibling.hidden=!(k in s.txt[s.lang])};
 $('wms').onclick=e=>{const k=e.target.dataset.re;if(!k)return;const s=msgSet();delete s.txt[s.lang][k];msgKeep(s);msgUi()};
 $('dzset').onclick=async e=>{const b=e.target.closest('[data-d]');if(b&&await saveCo({dz:+b.dataset.d})){designs($('dzset'),withSeal(SAMPLE()),co.dz);toast('අලුත් receipts වලට මේ design එක එනවා')}};
 
@@ -487,16 +508,16 @@ let vs=0,arm=0,files=null;
 const wa=t=>{let d=t.replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===10&&d[0]==='0')d='94'+d.slice(1);else if(d.length===9)d='94'+d;return d};
 async function view(no){cur=no;show('view');await paint()}
 async function paint(){const r=R.get(cur);if(!r)return;arm=0;delete $('del').dataset.arm;$('del').textContent='Delete කරන්න';$('vtitle').textContent=r.no+(r.void?' (අවලංගුයි)':'');$('void').textContent=r.void?'ආයෙත් වලංගු කරන්න':'අවලංගු කරන්න';
-  const msg=r.void?'':msgFor('rec',r.name);$('wa').href='https://wa.me/'+wa(r.tel||'')+(msg?'?text='+encodeURIComponent(msg):'');
+  const msg=r.void?'':msgFor('rec',r.name);$('wa').href='https://wa.me/'+wa(r.tel||'')+(msg?'?text='+encodeURIComponent(msg):'');$('wa').textContent=msg?'Message එක විතරක්':'WhatsApp chat එක';
   $('vnote').textContent=local?'':'Claude ඇතුළේදී share menu එක අරින්න බැරි නිසා, මෙතන එබුවම PDF එක save වෙනවා.';files=null;const me=++vs,c=await draw(r);if(me!==vs)return;$('done').src=c.toDataURL('image/jpeg',.93);const big=await draw(r,PRINT),j=await blob(big),p=await pdfOf([big],595.28,420.83,[j]);big.width=1;if(me!==vs)return;files={jpg:new File([j],fname(r,'jpg'),{type:'image/jpeg'}),pdf:new File([p],fname(r,'pdf'),{type:'application/pdf'})}}
 const fname=(r,x)=>('Receipt '+r.no+' '+r.name).replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80)+'.'+x;
 async function save(filename,data){if(!dl){if(local){const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return}toast('මෙතන file save කරන්න බැහැ. Claude app එකෙන් අරින්න.');return}try{await dl.save({filename,data});toast('Save වුණා')}catch(e){toast('File එක save වුණේ නැහැ.')}}
 // The share sheet must open straight from the tap, so the files are made before it
 const sent=async()=>{const r=R.get(cur);if(!r||r.sent===1)return;R.set(cur,{...r,sent:1});await db.doc('receipts/'+cur).update({sent:1})};
 async function share(f,rc){if(!f){toast('තව තත්පරයක් ඉන්න, receipt එක හැදෙනවා.');return}
-  const d={files:[f]},r0=rc&&R.get(cur),msg=r0&&!r0.void?msgFor('rec',r0.name):'';if(msg)d.text=msg;let can=false;try{can=!!navigator.canShare?.(d)}catch(e){}
-  if(can)try{await navigator.share(d);if(rc)sent();return}catch(e){if(e.name==='AbortError')return}
-  save(f.name,f);if(rc)sent()}
+  const d={files:[f]},r0=rc&&R.get(cur),msg=r0&&!r0.void?msgFor('rec',r0.name):'',ask=()=>msgAsk(msg,wa(r0?.tel||''));let can=false;try{can=!!navigator.canShare?.(d)}catch(e){}
+  if(can)try{await navigator.share(d);if(rc)sent();ask();return}catch(e){if(e.name==='AbortError')return}
+  save(f.name,f);if(rc)sent();ask()}
 $('jpg').onclick=()=>share(files?.jpg,1);$('pdf').onclick=()=>share(files?.pdf,1);
 $('another').onclick=()=>{blank();show('new')};
 // Same details on a new receipt: new number, today's date, balance worked out again
@@ -568,52 +589,61 @@ let stF=null;$('acpdf').onclick=async()=>{const c=A.C.get(who),b=$('acpdf');if(s
 
 // ===== Settings =====
 const px=$('pad').getContext('2d');
-async function fillSet(){msgUi();reasonList();sealUi();custUi();lockUi();designs($('dzset'),withSeal(SAMPLE()),co.dz||1);for(const k of SK)$('s-'+k).value=co[k]||'';sign=co.sign;inked=false;await media()}
+async function fillSet(){msgUi();reasonList();sealUi();custUi();lockUi();designs($('dzset'),withSeal(SAMPLE()),co.dz||1);const c=comGet(),w=ownOf(c);for(const k of[...SK,...CK])$('s-'+k).value=c[k]??(co[k]||w[k]||'');$('s-sq').checked=c.sq!==false;$('s-si').checked=c.si!==false;sign=c.sign??(co.sign||w.sign||'');inked=cleared=false;await media()}
+// Before the first save here: start from what Invoices and Quotations already hold
+function ownOf(c){if(Object.keys(c).length)return{};let b={},q={},qs='';const J=k=>JSON.parse(localStorage.getItem(k)||'{}')||{};try{b=J('selesma_invoice_suite_v4').brand||{}}catch(e){}try{q=J('selesma_quo_active_v5')}catch(e){}try{qs=J('selesma_quo_assets_v1').signatureData}catch(e){}
+  const real=n=>/^[\d\s-]{6,}$/.test(n||'')&&n.replace(/\D/g,'')!=='1000894521',o={web:b.companyWebsite||q.website||'www.selesma.lk',title:b.signatoryTitle||'Managing Director',by:b.signatoryName,sign:b.signatureData||qs};
+  if(real(b.bankAccountNo))Object.assign(o,{bname:b.bankName,bbranch:b.bankBranch,bacc:b.bankAccountName,bno:b.bankAccountNo});else if(real(q.bankAccNo))Object.assign(o,{bname:q.bankName,bbranch:q.bankBranch,bacc:q.bankAccName,bno:q.bankAccNo});return o}
 async function media(){px.clearRect(0,0,900,300);const i=await pic(await inkGet(sign));if(i&&!inked){const k=Math.min(860/i.width,280/i.height,1);px.drawImage(i,(900-i.width*k)/2,(300-i.height*k)/2,i.width*k,i.height*k)}}
 let last=null;const at=e=>{const b=$('pad').getBoundingClientRect();return[(e.clientX-b.left)*900/b.width,(e.clientY-b.top)*300/b.height]};
 $('pad').onpointerdown=e=>{$('pad').setPointerCapture(e.pointerId);last=at(e);inked=true;px.lineCap=px.lineJoin='round';px.lineWidth=7;px.strokeStyle='#14233f'};
 $('pad').onpointermove=e=>{if(!last)return;const q=at(e);px.beginPath();px.moveTo(...last);px.lineTo(...q);px.stroke();last=q};
 $('pad').onpointerup=$('pad').onpointercancel=()=>last=null;
-$('clr').onclick=()=>{px.clearRect(0,0,900,300);sign='';inked=false};
+$('clr').onclick=()=>{px.clearRect(0,0,900,300);sign='';inked=false;cleared=true};
 // A photo of a signature on paper: remove the paper, keep the ink colour, crop to the ink
 $('sup').onclick=()=>$('sfile').click();
 $('sfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),i=await pic(u);URL.revokeObjectURL(u);if(!i){toast('ඒ image එක අරින්න බැරි වුණා. JPG හෝ PNG එකක් දාන්න.');return}
-  const o=inkCut(i,true);if(!o){toast('ඒ image එකේ අත්සනක් හොයාගන්න බැරි වුණා. සුදු කොළයක තියෙන පැහැදිලි photo එකක් දාන්න.');return}sign=o;inked=false;await media();toast('හරිනම් "සැකසුම් save කරන්න" ඔබන්න')};
+  const o=inkCut(i,true);if(!o){toast('ඒ image එකේ අත්සනක් හොයාගන්න බැරි වුණා. සුදු කොළයක තියෙන පැහැදිලි photo එකක් දාන්න.');return}sign=o;inked=false;await media();toast('හරිනම් යට "Save කරන්න" ඔබන්න')};
 function trim(){const d=px.getImageData(0,0,900,300).data;let a=900,b=300,c=-1,e=-1;for(let y=0;y<300;y++)for(let x=0;x<900;x++)if(d[(y*900+x)*4+3]>20){a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);e=Math.max(e,y)}if(c<0)return'';const o=document.createElement('canvas');o.width=c-a+1;o.height=e-b+1;o.getContext('2d').drawImage($('pad'),-a,-b);return o.toDataURL('image/png')}
-$('s-save').onclick=async()=>{if(!ready){toast('තවම දත්ත load වුණේ නැහැ.');return}if(busy)return;busy=true;$('s-save').disabled=true;const n={};for(const k of SK)n[k]=$('s-'+k).value.trim();n.pre=n.pre.replace(/[^A-Za-z0-9-]/g,'')||'RC-';n.start=String(parseInt(n.start,10)>0?parseInt(n.start,10):200);n.sign=inked?trim():sign;if(Array.isArray(co.purp))n.purp=co.purp;if(co.dz)n.dz=co.dz;if(co.last)n.last=co.last;try{await db.doc('settings/company').set(n);co={...DEF,...n};await fillSet();toast('Save වුණා')}catch(e){toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.')}busy=false;$('s-save').disabled=false};
+// Common details are also kept in one shared place that Quotations and Invoices read
+const COMK=['name','addr','tel','mail','reg','by',...CK],byId=id=>document.getElementById(id);
+for(const b of document.querySelectorAll('.ssave'))b.onclick=async()=>{if(!ready){toast('තවම දත්ත load වුණේ නැහැ.');return}if(busy)return;busy=true;const n={},c0=comGet(),common=tab==='set';for(const k of SK)n[k]=common||!COMK.includes(k)?$('s-'+k).value.trim():co[k]||'';n.pre=n.pre.replace(/[^A-Za-z0-9-]/g,'')||'RC-';n.start=String(parseInt(n.start,10)>0?parseInt(n.start,10):200);n.sign=!common?co.sign||'':inked?trim():sign;if(Array.isArray(co.purp))n.purp=co.purp;if(co.dz)n.dz=co.dz;if(co.last)n.last=co.last;
+  try{if(common){const c={...c0,sq:$('s-sq').checked,si:$('s-si').checked};for(const k of COMK){const v=$('s-'+k).value.trim();if(v||k in c0)c[k]=v}if(n.sign||'sign'in c0||cleared)c.sign=n.sign||'';localStorage.setItem(COM_KEY,JSON.stringify(c))}
+    await db.doc('settings/company').set(n);co={...DEF,...n};await fillSet();toast(common?'Save වුණා. තුනටම මේ විස්තර එනවා':'Save වුණා')}catch(e){toast('Save වුණේ නැහැ. ආයෙත් උත්සාහ කරන්න.')}busy=false};
 
 // ===== On-phone storage, used when the page runs on its own address =====
 const LS='selesma-receipts-v1',lget=()=>JSON.parse(localStorage.getItem(LS)||'{}');
 function localDb(){const subs=[],fire=()=>subs.forEach(f=>f()),put=o=>{localStorage.setItem(LS,JSON.stringify(o));fire()},sn=(p,o=lget())=>({id:p.split('/')[1],exists:p in o,data:()=>o[p]});addEventListener('storage',e=>{if(e.key===LS)fire()});navigator.storage?.persist?.().catch(()=>{});
   const sub=f=>{subs.push(f);f()};
   return{doc:p=>({get:async()=>sn(p),set:async v=>{const o=lget();o[p]=v;put(o)},del:async()=>{const o=lget();delete o[p];put(o)},update:async v=>{const o=lget();o[p]={...o[p],...v};put(o)},onSnapshot:f=>sub(()=>f(sn(p)))}),collection:c=>({onSnapshot:f=>sub(()=>{const o=lget();f({docs:Object.keys(o).filter(k=>k.startsWith(c+'/')).map(k=>sn(k,o))})})})}}
-$('bk').onclick=()=>{if(!ready)return;const f=new File([JSON.stringify({app:'selesma-receipts',at:new Date().toISOString(),settings:co,receipts:[...R.values()],seal:sharedSeal(),customers:custAll(),messages:msgSet(),unlock:SelLock.token()||undefined})],'Selesma receipts backup '+today()+'.json',{type:'application/json'});save(f.name,f)};
+$('bk').onclick=()=>{if(!ready)return;const f=new File([JSON.stringify({app:'selesma-receipts',at:new Date().toISOString(),settings:co,receipts:[...R.values()],seal:sharedSeal(),customers:custAll(),messages:msgSet(),company:comGet(),unlock:SelLock.token()||undefined})],'Selesma receipts backup '+today()+'.json',{type:'application/json'});save(f.name,f)};
 $('rs').onclick=()=>$('rsf').click();
 $('rsf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready||busy)return;busy=true;let n=0,clash=0;try{const d=JSON.parse(await f.text());if(d.app!=='selesma-receipts'||!Array.isArray(d.receipts))throw 0;
   for(const r of d.receipts){if(!r||typeof r.no!=='string'||!/^[A-Za-z0-9-]+$/.test(r.no)||typeof r.name!=='string'||!(r.amt>0)||!/^\d{4}-\d\d-\d\d$/.test(r.date))continue;const o=R.get(r.no);if(o){if(o.at!==r.at)clash++;continue}await db.doc('receipts/'+r.no).set({...r,cid:r.cid||r.no+'-'+r.at});n++}
   const g=await db.doc('settings/company').get(),have=g.exists?g.data():{},o={};for(const k of[...SK,'sign'])if(typeof d.settings?.[k]==='string'&&!have[k])o[k]=d.settings[k];if(!have.purp&&Array.isArray(d.settings?.purp))o.purp=d.settings.purp.filter(p=>typeof p==='string'&&p.trim());if(!have.dz&&dzOk(d.settings?.dz))o.dz=d.settings.dz;
-  await db.doc('settings/company').set({...have,...o});if(d.customers&&typeof d.customers==='object')custAdd(Object.values(d.customers).filter(c=>c&&!c.gone));if(d.messages&&typeof d.messages==='object'&&!localStorage.getItem(MSG_KEY))msgSave(d.messages);co={...DEF,...have,...o};chips();if(!sealNow()&&typeof d.seal?.data==='string'&&d.seal.data.startsWith('data:image/')){saveSeal({...d.seal,gone:false});$('seal').checked=!!sharedSeal().rec}
+  await db.doc('settings/company').set({...have,...o});if(d.customers&&typeof d.customers==='object')custAdd(Object.values(d.customers).filter(c=>c&&!c.gone));if(d.messages&&typeof d.messages==='object'&&!localStorage.getItem(MSG_KEY))msgSave(d.messages);if(d.company&&typeof d.company==='object'&&Object.keys(d.company).length&&!localStorage.getItem(COM_KEY))localStorage.setItem(COM_KEY,JSON.stringify(d.company));co={...DEF,...have,...o};chips();if(!sealNow()&&typeof d.seal?.data==='string'&&d.seal.data.startsWith('data:image/')){saveSeal({...d.seal,gone:false});$('seal').checked=!!sharedSeal().rec}
   fillSet();toast('Receipts '+n+'ක් එකතු වුණා.'+(clash?' එකම අංකය තියෙන වෙනස් receipts '+clash+'ක් ගත්තේ නැහැ.':''))}catch(x){toast(n?'Receipts '+n+'ක් විතරයි එකතු වුණේ. ආයෙත් උත්සාහ කරන්න.':'ඒ file එක හරි backup එකක් නෙවෙයි.')}busy=false};
 
 // ===== Start =====
-function show(t){tab=t;for(const s of['new','view','list','acc','set'])$('p-'+s).hidden=s!==t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(t==='view'?'list':t)));scrollTo(0,0);if(t==='new'){recent();live()}if(t==='list'){picks=null;list()}if(t==='acc')acc();if(t==='set')fillSet()}
+function show(t){tab=t;for(const s of['new','view','list','acc','set','rset'])$('p-'+s).hidden=s!==t;const st=t==='set'||t==='rset';$('tr').toggleAttribute('aria-current',!st);$('ts').toggleAttribute('aria-current',st);if(!st===(location.hash==='#set'))history.replaceState(null,'',st?'#set':location.pathname+location.search);document.querySelectorAll('nav button').forEach(b=>b.hidden=/set$/.test(b.dataset.t)!==st);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(t==='view'?'list':t)));scrollTo(0,0);if(t==='new'){recent();live()}if(t==='list'){picks=null;list()}if(t==='acc')acc();if(st)fillSet()}
+$('tr').onclick=e=>{e.preventDefault();if(/set$/.test(tab)||tab==='view')show('new')};$('ts').onclick=e=>{e.preventDefault();show('set')};addEventListener('hashchange',()=>{if(location.hash==='#set'&&!/set$/.test(tab))show('set')});
 document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(t){if(t==='new'&&edit)blank();show(t)}};
 const IDS=[...F,...SK.map(k=>'s-'+k)];
 const snap=()=>({tab,cur,edit,cid,day,stampSet,balSet,sig:$('sig').checked,seal:$('seal').checked,stamp:$('stamp').checked,f:Object.fromEntries(IDS.map(i=>[i,$(i).value]))});
 // Going to Quotations and back keeps a half-written receipt
 // First time: start the one list from what Quotations and Invoices already shared
 try{if(!localStorage.getItem(CUST_KEY))for(const p of['invoice','quote'])custAdd(JSON.parse(localStorage.getItem('selesma-'+p+'-clients-v1')||'[]'))}catch(e){}
-const DK='selesma-receipt-draft';addEventListener('pagehide',()=>{try{const d=snap();d.tab==='new'&&(d.f.name||d.f.amt)?sessionStorage.setItem(DK,JSON.stringify(d)):sessionStorage.removeItem(DK)}catch(e){}});
+const DK='selesma-receipt-draft';addEventListener('pagehide',()=>{try{const d=snap();/^(new|set|rset)$/.test(d.tab)&&(d.f.name||d.f.amt)?sessionStorage.setItem(DK,JSON.stringify(d)):sessionStorage.removeItem(DK)}catch(e){}});
 let draft;try{draft=JSON.parse(sessionStorage.getItem(DK)||'null')}catch(e){}
 async function start(d){blank();let back=null;if(d?.f){edit=d.edit||'';cur=d.cur||'';cid=d.cid||'';stampSet=!!d.stampSet;balSet=!!d.balSet;$('sig').checked=d.sig;$('stamp').checked=d.stamp;if('seal'in d)$('seal').checked=d.seal;back=d;for(const i of F)$(i).value=d.f[i]??'';if(d.day){day=d.day;newDay()}head()}
-  show(d?.tab&&d.tab!=='view'?d.tab:'new');if(back?.tab==='set')for(const k of SK)$('s-'+k).value=back.f['s-'+k]??'';
+  show(location.hash==='#set'?'set':'new');
   const slow=setTimeout(()=>{if(!ready)$('state').textContent='සම්බන්ධ වෙන්න වෙලා යනවා. Claude app එකට sign in වෙලා, internet එක තියෙනවද බලන්න.'},10000);
   const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
   use('downloads').then(v=>dl=v);local=!window.claude?.use;if(local){try{localStorage.setItem(LS+'t','1');db=localDb()}catch(e){}}else db=await use('db');$('where').textContent=local?'Receipts තියෙන්නේ මේ ෆෝන් එකේ app එක ඇතුළේ විතරයි. ෆෝන් එක මාරු කරන්න කලින් backup එකක් ගන්න.':'Receipts ඔබේ Claude account එකේ save වෙනවා.';
   if(!db){$('state').textContent='දත්ත ගබඩාව මෙතන වැඩ කරන්නේ නැහැ. Claude app එකෙන් sign in වෙලා අරින්න.';return}
   let g1=0,g2=0;const ok=()=>{if(g1&&g2&&!ready){ready=true;clearTimeout(slow);$('state').hidden=true;if(back?.tab==='view'&&R.has(cur))view(cur)}if(tab==='new'){recent();drop(0);live()}if(tab==='list')list();if(tab==='acc')acc()};
   const bad=()=>{if(!ready)$('state').textContent='දත්ත load වුණේ නැහැ. පිටුව වහලා ආයෙත් අරින්න.'};
-  db.doc('settings/company').onSnapshot(s=>{co={...DEF,...(s.exists?s.data():{})};chips();if(!s.metadata?.fromCache)g1=1;if(tab==='set'&&!ready&&!back)fillSet();ok()},bad);
+  db.doc('settings/company').onSnapshot(s=>{co={...DEF,...(s.exists?s.data():{})};chips();if(!s.metadata?.fromCache)g1=1;if(/set$/.test(tab)&&!ready)fillSet();ok()},bad);
   db.collection('receipts').onSnapshot(s=>{R=new Map(s.docs.map(x=>[x.id,x.data()]));custAdd([...R.values()].map(r=>({name:r.name,tel:r.tel,town:r.town,proj:r.proj,at:r.edited||r.at})));if(!s.metadata?.fromCache)g2=1;ok()},bad)}
 start(draft);
 // Look for updated pages after opening, so that a change is there the next time
