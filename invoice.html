@@ -2049,16 +2049,21 @@ function inkSrc(src,again){if(!src)return src;const had=inkSeen.has(src),p=inkGe
 const MSG_KEY='selesma-wa-v1',MSG_END='\n\nSELESMA DESIGN STUDIO (PVT) LTD\n070 370 0351',MSG_DEF={
 en:{rec:'Dear {name},\n\nThank you. We have received your payment, and your receipt is attached.\n\nPlease keep it safely for your records.'+MSG_END,
 quo:'Dear {name},\n\nThank you for contacting us. The quotation you asked for is attached.\n\nIf you have any questions, please call or message us on this number.'+MSG_END,
-inv:'Dear {name},\n\nYour {type} is attached.\n\nOnce you have made the payment, please send us the slip on this number. Thank you.'+MSG_END},
+part:'Dear {name},\n\nYour part payment invoice is attached.\n\nOnce you have made the payment, please send us the slip on this number so we can continue with your project. Thank you.'+MSG_END,
+fin:'Dear {name},\n\nYour final payment invoice is attached.\n\nOnce you have made the payment, please send us the slip on this number.\n\nThank you for trusting us with your design. It was a pleasure working with you.'+MSG_END},
 si:{rec:'ආයුබෝවන් {name},\n\nඔබගේ ගෙවීම අපට ලැබුණා. ස්තූතියි.\n\nඊට අදාළ රිසිට්පත මේ සමඟ එවා ඇත.'+MSG_END,
 quo:'ආයුබෝවන් {name},\n\nඔබ ඉල්ලූ quotation එක මේ සමඟ එවා ඇත.\n\nගැටලුවක් ඇත්නම් මෙම අංකයට call එකක් හෝ message එකක් එවන්න.'+MSG_END,
-inv:'ආයුබෝවන් {name},\n\nඔබගේ {type} මේ සමඟ එවා ඇත.\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.'+MSG_END}};
-function msgSet(){let s=null;try{s=JSON.parse(localStorage.getItem(MSG_KEY)||'null')}catch(e){}s=s&&typeof s==='object'?s:{};return{lang:s.lang==='si'?'si':'en',off:s.off||{},txt:{en:{...s.txt?.en},si:{...s.txt?.si}}}}
+part:'ආයුබෝවන් {name},\n\nඔබගේ කොටස් ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\nඔබගේ project එකේ වැඩ ඉදිරියට කරගෙන යාමට, ගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න. ස්තූතියි.'+MSG_END,
+fin:'ආයුබෝවන් {name},\n\nඔබගේ අවසාන ගෙවීමේ invoice එක මේ සමඟ එවා ඇත.\n\nගෙවීම කළ පසු slip එක මෙම අංකයට එවන්න.\n\nඔබගේ නිවසේ සැලසුම අප වෙත භාර දීම ගැන ස්තූතියි.'+MSG_END}};
+function msgSet(){let s=null;try{s=JSON.parse(localStorage.getItem(MSG_KEY)||'null')}catch(e){}s=s&&typeof s==='object'?s:{};const o={lang:s.lang==='si'?'si':'en',off:{...s.off},txt:{en:{...s.txt?.en},si:{...s.txt?.si}}};
+  /* earlier there was one invoice message: carry its words and its on/off to both */
+  for(const m of[o.off,o.txt.en,o.txt.si])if('inv'in m){for(const k of['part','fin'])if(!(k in m))m[k]=typeof m.inv==='string'?m.inv.replace(/\{type\}/g,m===o.txt.si?(k==='fin'?'අවසාන ගෙවීමේ invoice එක':'කොටස් ගෙවීමේ invoice එක'):k==='fin'?'final payment invoice':'part payment invoice'):m.inv;delete m.inv}
+  return o}
 function msgSave(s){try{localStorage.setItem(MSG_KEY,JSON.stringify(s));return true}catch(e){return false}}
 function msgRaw(k,s=msgSet()){const t=s.txt[s.lang][k];return typeof t==='string'?t:MSG_DEF[s.lang][k]}
 /* '' when that message is switched off */
-function msgFor(k,name,final){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim(),v=s.lang==='si'?{type:final?'අවසාන ගෙවීමේ invoice එක':'කොටස් ගෙවීමේ invoice එක'}:{type:final?'final payment invoice':'part payment invoice'};
-  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).replace(/\{type\}/g,v.type).trim()}
+function msgFor(k,name){const s=msgSet();if(s.off[k])return'';const n=String(name||'').replace(/\s+/g,' ').trim();
+  return msgRaw(k,s).replace(/ ?\{name\}/g,m=>n?m.replace('{name}',()=>n):s.lang==='si'?'':m.replace('{name}','Customer')).trim()}
 /* ===== One round seal for Receipts, Quotations and Invoices (kept on this phone) ===== */
 const SEAL_KEY='selesma-seal-v1';
 function sharedSeal(){try{return JSON.parse(localStorage.getItem(SEAL_KEY)||'null')}catch(e){return null}}
@@ -5767,7 +5772,7 @@ function doPost(e) {
 
     function buildWhatsAppMessage(link) {
       const inv = appState.currentInvoice;
-      const m = msgFor('inv', inv.clientName, inv.mode !== 'part');
+      const m = msgFor(inv.mode === 'part' ? 'part' : 'fin', inv.clientName);
       return [m, link ? `Invoice PDF: ${link}` : ''].filter(Boolean).join('\n\n');
     }
 
